@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 // Full literal class strings so Tailwind's scanner picks them up.
 const COLOR_CLASSES = {
@@ -18,7 +19,7 @@ export type BadgeColor = keyof typeof COLOR_CLASSES;
 /** Outlined badge tinted with one accent color, as used across the tool displays. */
 export function ColorBadge({ color, children }: { color: BadgeColor; children: ReactNode }) {
   return (
-    <Badge variant="outline" className={COLOR_CLASSES[color]}>
+    <Badge variant="outline" className={cn('whitespace-nowrap', COLOR_CLASSES[color])}>
       {children}
     </Badge>
   );

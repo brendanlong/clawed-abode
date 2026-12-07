@@ -17,22 +17,11 @@ import { Spinner } from '@/components/ui/spinner';
 import type { inferRouterOutputs } from '@trpc/server';
 import type { AppRouter } from '@/server/routers';
 import { formatFullTimestamp } from '@/lib/message-timestamp';
+import { formatRelativeTime } from '@/lib/relative-time';
+import { useNowTick } from '@/hooks/useNowTick';
 import { trpc } from '@/lib/trpc';
 
 type AuthSession = inferRouterOutputs<AppRouter>['auth']['listSessions']['sessions'][number];
-
-function formatRelativeTime(date: Date): string {
-  const now = new Date();
-  const diff = now.getTime() - new Date(date).getTime();
-  const minutes = Math.floor(diff / 60000);
-  const hours = Math.floor(minutes / 60);
-  const days = Math.floor(hours / 24);
-
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'} ago`;
-  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
-  return `${days} day${days === 1 ? '' : 's'} ago`;
-}
 
 function parseUserAgent(userAgent: string | null): string {
   if (!userAgent) return 'Unknown device';
@@ -71,6 +60,7 @@ export function AuthSessionListItem({ session }: { session: AuthSession }) {
     onSuccess: () => utils.auth.listSessions.invalidate(),
   });
   const { state } = session;
+  const now = useNowTick();
 
   return (
     <li className="px-4 py-4 hover:bg-muted/50 transition-colors">
@@ -107,7 +97,7 @@ export function AuthSessionListItem({ session }: { session: AuthSession }) {
 
           <div className="text-xs text-muted-foreground space-y-0.5">
             {session.ipAddress && <p>IP: {session.ipAddress}</p>}
-            <p>Last active: {formatRelativeTime(session.lastActivityAt)}</p>
+            <p>Last active: {formatRelativeTime(session.lastActivityAt, now)}</p>
             {session.revokedAt && <p>Revoked: {formatFullTimestamp(session.revokedAt)}</p>}
             {/* A revoked session's expiry is moot; it shows when it was revoked instead. */}
             {state !== 'revoked' && (
