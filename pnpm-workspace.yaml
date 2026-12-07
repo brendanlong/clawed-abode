@@ -26,9 +26,10 @@ allowBuilds:
   unrs-resolver: true
 
 overrides:
-  # GHSA-g3hv-75wg-m249, GHSA-cf2h-pxjq-68xw, GHSA-hqmv-qgp3-jx75: until
-  # @typescript-eslint/typescript-estree wants minimatch >=11.0.8
-  '@typescript-eslint/typescript-estree>minimatch': ^11.0.8
+  # GHSA-g3hv-75wg-m249, GHSA-cf2h-pxjq-68xw, GHSA-hqmv-qgp3-jx75,
+  # GHSA-3924-r96c-gp9w: until @typescript-eslint/typescript-estree wants
+  # minimatch >=11.0.10
+  '@typescript-eslint/typescript-estree>minimatch': ^11.0.10
   # GHSA-jpvv-r467-5p4w, GHSA-qv5m-9pm6-hqp3: until @modelcontextprotocol/sdk wants @hono/node-server >=2.1.6
   '@modelcontextprotocol/sdk>@hono/node-server': ^2.1.6
   # GHSA-46wx-v44x-9hh2, GHSA-4h7h-rv7c-7m2v, GHSA-4m76-xfj5-7975, GHSA-h7mg-cq63-vhpq,
