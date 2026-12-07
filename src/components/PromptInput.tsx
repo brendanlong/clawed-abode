@@ -62,6 +62,7 @@ interface PromptInputProps {
   onInterrupt: () => void | Promise<CancelledPrompt[] | void>;
   isRunning: boolean;
   isInterrupting: boolean;
+  disabled: boolean;
   commands?: SlashCommand[];
   voiceEnabled?: boolean;
   voiceAutoSend?: boolean;
@@ -81,6 +82,7 @@ export function PromptInput({
   onInterrupt,
   isRunning,
   isInterrupting,
+  disabled,
   commands = [],
   voiceEnabled = false,
   voiceAutoSend = true,
@@ -153,7 +155,7 @@ export function PromptInput({
 
   // Derive showCommands directly from state. The composer stays usable while a
   // turn is running (sends interleave), so the command menu shows then too.
-  const showCommands = filteredCommands.length > 0 && !isDismissed;
+  const showCommands = filteredCommands.length > 0 && !disabled && !isDismissed;
 
   const insertCommand = useCallback(
     (command: SlashCommand) => {
@@ -168,7 +170,7 @@ export function PromptInput({
   // Submit is allowed with typed text OR at least one attachment, and stays
   // allowed while a turn is running — the message goes straight to the agent,
   // which reads it mid-turn.
-  const canSubmit = prompt.trim().length > 0 || attachments.length > 0;
+  const canSubmit = (prompt.trim().length > 0 || attachments.length > 0) && !disabled;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -247,7 +249,7 @@ export function PromptInput({
       const fullPrompt = joinSpeechText(prompt, transcript).trim();
       setDraft((current) => ({ ...current, text: fullPrompt }));
 
-      if (voiceAutoSend && fullPrompt) {
+      if (voiceAutoSend && fullPrompt && !disabled) {
         submit({ text: fullPrompt, attachments });
       } else {
         textareaRef.current?.focus();
@@ -356,6 +358,7 @@ export function PromptInput({
               size="icon"
               onSelect={(files) => void handleFilesSelected(files)}
               uploading={uploading}
+              disabled={disabled}
             />
 
             <div className="flex-1">
@@ -365,12 +368,15 @@ export function PromptInput({
                 onChange={handleChange}
                 onKeyDown={handleKeyDown}
                 placeholder={
-                  isRecording
-                    ? 'Listening...'
-                    : isRunning
-                      ? "Claude is working — send anyway, it'll read it as it goes"
-                      : 'Message Claude'
+                  disabled
+                    ? 'Session is not running'
+                    : isRecording
+                      ? 'Listening...'
+                      : isRunning
+                        ? "Claude is working — send anyway, it'll read it as it goes"
+                        : 'Message Claude'
                 }
+                disabled={disabled}
                 readOnly={isRecording}
                 rows={1}
                 className="min-h-[44px] resize-none"
@@ -381,6 +387,7 @@ export function PromptInput({
               <VoiceMicButton
                 isRecording={isRecording}
                 onClick={handleMicClick}
+                disabled={disabled}
                 error={voiceError}
               />
             )}

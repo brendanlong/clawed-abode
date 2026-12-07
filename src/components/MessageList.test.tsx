@@ -10,6 +10,7 @@ import type { AppRouter } from '@/server/routers';
 import { projectMessageContent } from '@/lib/tool-result';
 import { MessageList } from './MessageList';
 import type { DisplayMessage } from './messages/types';
+import { TOP_ROW_SELECTOR } from './messages/KeepVisibleRowInPlace';
 import { VoicePlaybackProvider, defaultPlaybackState } from '@/hooks/useVoicePlayback';
 
 /** How many times each markdown text has rendered, to tell which bubbles re-rendered. */
@@ -194,6 +195,15 @@ function renderList(messages: DisplayMessage[], isSessionRunning: boolean) {
     />
   );
 }
+
+describe('MessageList scroll anchoring', () => {
+  it('keeps its rows where KeepVisibleRowInPlace looks for them', () => {
+    const { container } = renderList(baseMessages(), false);
+    const scroller = container.querySelector('[data-transcript-scroller]');
+    const rows = Array.from(scroller?.querySelectorAll(TOP_ROW_SELECTOR) ?? []);
+    expect(rows).toContain(container.querySelector('[data-message-id="m0"]'));
+  });
+});
 
 describe('MessageList timestamps', () => {
   it('renders a timestamp on the top-level user prompt but not on subagent rows', () => {

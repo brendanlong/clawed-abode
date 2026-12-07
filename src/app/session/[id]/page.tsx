@@ -150,30 +150,25 @@ function SessionView({ sessionId }: { sessionId: string }) {
     />
   );
 
-  const header = <Header />;
-
   const connectionStatus = (
     <ConnectionStatusIndicator status={streamStatus} onReconnect={reconnectStream} />
   );
 
   if (!session && !sessionNotFound) {
     return (
-      <>
-        {header}
-        <div className="flex-1 flex flex-col min-h-0">
-          <div className="flex-1 flex items-center justify-center">
-            <Spinner size="lg" />
-          </div>
-          {connectionStatus}
+      <div className="flex-1 flex flex-col min-h-0">
+        <div className="flex-1 flex items-center justify-center">
+          <Spinner size="lg" />
         </div>
-      </>
+        {connectionStatus}
+      </div>
     );
   }
 
   if (!session) {
     return (
       <>
-        {header}
+        <Header />
         <div className="flex-1 flex flex-col items-center justify-center">
           <p className="text-muted-foreground">Session not found</p>
           <Button variant="link" asChild className="mt-4">
@@ -290,29 +285,15 @@ function SessionView({ sessionId }: { sessionId: string }) {
           <>
             {connectionStatus}
             {session.status === 'running' ? (
-              <>
-                <ClaudeStatusIndicator
-                  isRunning={isClaudeRunning}
-                  retry={claudeRetry}
-                  backgroundTasks={backgroundTasks}
-                  backgroundActive={backgroundActive}
-                  onStopBackgroundTask={stopBackgroundTask}
-                />
-                <PromptInput
-                  sessionId={sessionId}
-                  onSubmit={handleSendPrompt}
-                  onInterrupt={interrupt}
-                  isRunning={isClaudeRunning}
-                  isInterrupting={isInterrupting}
-                  commands={commands}
-                  voiceEnabled={voiceConfig.sttEnabled}
-                  voiceAutoSend={voiceConfig.autoSend}
-                  rateLimitHold={rateLimitHold}
-                  queuedCount={queuedMessageIds.length}
-                />
-              </>
+              <ClaudeStatusIndicator
+                isRunning={isClaudeRunning}
+                retry={claudeRetry}
+                backgroundTasks={backgroundTasks}
+                backgroundActive={backgroundActive}
+                onStopBackgroundTask={stopBackgroundTask}
+              />
             ) : (
-              <div className="flex items-center justify-center gap-3 border-t bg-muted/50 px-4 py-3 text-sm text-muted-foreground">
+              <div className="flex items-center justify-center gap-3 border-t bg-muted/50 px-4 py-2 text-sm text-muted-foreground">
                 This session is stopped.
                 {session.canStart && (
                   <Button size="sm" onClick={start} disabled={isStarting}>
@@ -321,6 +302,20 @@ function SessionView({ sessionId }: { sessionId: string }) {
                 )}
               </div>
             )}
+            {/* Stays mounted while stopped: it holds the unsent draft. */}
+            <PromptInput
+              sessionId={sessionId}
+              onSubmit={handleSendPrompt}
+              onInterrupt={interrupt}
+              isRunning={isClaudeRunning}
+              isInterrupting={isInterrupting}
+              disabled={session.status !== 'running'}
+              commands={commands}
+              voiceEnabled={voiceConfig.sttEnabled}
+              voiceAutoSend={voiceConfig.autoSend}
+              rateLimitHold={rateLimitHold}
+              queuedCount={queuedMessageIds.length}
+            />
           </>
         )}
       </div>

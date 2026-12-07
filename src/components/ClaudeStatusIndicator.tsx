@@ -53,8 +53,8 @@ function TurnStatus({
     );
   }
 
-  // The main agent is idle, but a background task/subagent is still running — don't
-  // claim Claude is "waiting for your message" when work is still in flight.
+  // The main agent is idle, but a background task/subagent is still running, so
+  // this isn't the idle state.
   if (backgroundActive) {
     return (
       <div className="flex items-center justify-center gap-2 py-2 px-4 bg-muted/50 border-t text-sm text-muted-foreground">

@@ -163,120 +163,121 @@ export function MessageList({
   return (
     <div className="relative flex-1 min-h-0">
       {/* Bottom padding keeps the floating usage indicators off the newest message. */}
-      <div ref={containerRef} className="h-full overflow-y-auto">
-        <div className="mx-auto max-w-4xl p-3 pb-16 sm:p-4 sm:pb-12">
-          {/* Loads older pages when it nears the view. */}
-          <div ref={topSentinelRef} className="h-1" />
+      {/* Side padding centres the rows in a reading column. A wrapper element would
+          do it too, but KeepVisibleRowInPlace needs the rows as the scroller's children. */}
+      <div
+        ref={containerRef}
+        data-transcript-scroller
+        className="h-full overflow-y-auto px-[max(0.75rem,calc((100%-54rem)/2))] pt-3 pb-16 sm:pt-4 sm:pb-12"
+      >
+        {/* Loads older pages when it nears the view. */}
+        <div ref={topSentinelRef} className="h-1" />
 
-          {/* Keeps the view on the same messages when an older page lands. */}
-          <KeepVisibleRowInPlace
-            scrollerRef={scrollerRef}
-            anchorKey={`${firstRowKey}:${hasMore}`}
-          />
+        {/* Keeps the view on the same messages when an older page lands. */}
+        <KeepVisibleRowInPlace scrollerRef={scrollerRef} anchorKey={`${firstRowKey}:${hasMore}`} />
 
-          {/* Loading slot for older pages, reserved for as long as there are any so
+        {/* Loading slot for older pages, reserved for as long as there are any so
             only the spinner inside toggles: mounting the slot per fetch would push
             the rows down at scrollTop 0 and hide the spinner as soon as it showed.
             You only see the gap scrolled to the top of what's loaded, which is
             when the next fetch fills it. */}
-          {hasMore && (
-            <div data-older-messages-loader className="flex h-12 items-center justify-center">
-              {isLoading && <Spinner size="sm" />}
-            </div>
-          )}
+        {hasMore && (
+          <div data-older-messages-loader className="flex h-12 items-center justify-center">
+            {isLoading && <Spinner size="sm" />}
+          </div>
+        )}
 
-          {rows.length === 0 && !isLoading && (
-            <div className="text-center text-muted-foreground py-12">
-              No messages yet. Start a conversation with Claude!
-            </div>
-          )}
+        {rows.length === 0 && !isLoading && (
+          <div className="text-center text-muted-foreground py-12">
+            No messages yet. Start a conversation with Claude!
+          </div>
+        )}
 
-          <MessageListProvider actions={actions} transcript={transcript}>
-            {rows.map((row, index) => {
-              if (row.kind === 'taskbox') {
-                // A relocated finished subagent box, at its finish position.
-                const prev = rows[index - 1];
-                const spacingClass = index === 0 ? '' : prev?.kind === 'taskbox' ? 'mt-1' : 'mt-4';
-                return (
-                  <div
-                    key={transcriptRowKey(row)}
-                    data-subagent-box={row.toolUseId}
-                    className={cn('flex justify-start', spacingClass)}
-                  >
-                    <TaskDisplay tool={row.tool} isPendingOverride={false} />
-                  </div>
-                );
-              }
-
-              const message = row.message;
-              const isUserMessage = isOwnPromptMessage(message);
-
-              // Spacing: full gap between messages, but tight when two consecutive
-              // tool-call-only messages sit back-to-back (issue #312). The first
-              // message gets no top margin (the container padding handles it).
+        <MessageListProvider actions={actions} transcript={transcript}>
+          {rows.map((row, index) => {
+            if (row.kind === 'taskbox') {
+              // A relocated finished subagent box, at its finish position.
               const prev = rows[index - 1];
-              const backToBackToolCalls =
-                prev?.kind === 'message' &&
-                isToolCallOnlyMessage(prev.message.content as MessageContent) &&
-                isToolCallOnlyMessage(message.content as MessageContent);
-              const spacingClass = index === 0 ? '' : backToBackToolCalls ? 'mt-1' : 'mt-4';
-
+              const spacingClass = index === 0 ? '' : prev?.kind === 'taskbox' ? 'mt-1' : 'mt-4';
               return (
                 <div
                   key={transcriptRowKey(row)}
-                  data-message-id={message.id}
-                  className={cn(
-                    'flex flex-col',
-                    isUserMessage ? 'items-end' : 'items-start',
-                    spacingClass
-                  )}
+                  data-subagent-box={row.toolUseId}
+                  className={cn('flex justify-start', spacingClass)}
                 >
-                  <MessageBubble
-                    message={{
-                      id: message.id,
-                      type: message.type,
-                      content: message.content,
-                      createdAt: message.createdAt,
-                    }}
-                    toolResults={resultMap}
-                  />
-                  {pendingIds.has(message.id) && (
-                    <span className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
-                      <Clock className="h-3 w-3" />
-                      Sending…
-                    </span>
-                  )}
-                  {queuedIds.has(message.id) && (
-                    <span className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
-                      <PauseCircle className="h-3 w-3" />
-                      Queued — waiting for the usage limit to reset
-                    </span>
-                  )}
+                  <TaskDisplay tool={row.tool} isPendingOverride={false} />
                 </div>
               );
-            })}
+            }
 
-            {/* Running subagents pinned at the bottom: their live boxes stay next to
+            const message = row.message;
+            const isUserMessage = isOwnPromptMessage(message);
+
+            // Spacing: full gap between messages, but tight when two consecutive
+            // tool-call-only messages sit back-to-back (issue #312). The first
+            // message gets no top margin (the container padding handles it).
+            const prev = rows[index - 1];
+            const backToBackToolCalls =
+              prev?.kind === 'message' &&
+              isToolCallOnlyMessage(prev.message.content as MessageContent) &&
+              isToolCallOnlyMessage(message.content as MessageContent);
+            const spacingClass = index === 0 ? '' : backToBackToolCalls ? 'mt-1' : 'mt-4';
+
+            return (
+              <div
+                key={transcriptRowKey(row)}
+                data-message-id={message.id}
+                className={cn(
+                  'flex flex-col',
+                  isUserMessage ? 'items-end' : 'items-start',
+                  spacingClass
+                )}
+              >
+                <MessageBubble
+                  message={{
+                    id: message.id,
+                    type: message.type,
+                    content: message.content,
+                    createdAt: message.createdAt,
+                  }}
+                  toolResults={resultMap}
+                />
+                {pendingIds.has(message.id) && (
+                  <span className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
+                    <Clock className="h-3 w-3" />
+                    Sending…
+                  </span>
+                )}
+                {queuedIds.has(message.id) && (
+                  <span className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
+                    <PauseCircle className="h-3 w-3" />
+                    Queued — waiting for the usage limit to reset
+                  </span>
+                )}
+              </div>
+            );
+          })}
+
+          {/* Running subagents pinned at the bottom: their live boxes stay next to
               the newest main-agent messages instead of collapsed at the spawn
               point far above. They settle to their finish position once done. */}
-            {pinnedSubagents.length > 0 && (
-              <div className="mt-4 border-t border-dashed pt-3" data-pinned-subagents>
-                <div className="text-muted-foreground text-xs mb-2">
-                  Running subagent{pinnedSubagents.length > 1 ? 's' : ''}
-                </div>
-                <div className="space-y-2">
-                  {pinnedSubagents.map(({ toolUseId, tool }) => (
-                    <div key={`pinned-${toolUseId}`} className="flex justify-start">
-                      <TaskDisplay tool={tool} isPendingOverride />
-                    </div>
-                  ))}
-                </div>
+          {pinnedSubagents.length > 0 && (
+            <div className="mt-4 border-t border-dashed pt-3" data-pinned-subagents>
+              <div className="text-muted-foreground text-xs mb-2">
+                Running subagent{pinnedSubagents.length > 1 ? 's' : ''}
               </div>
-            )}
-          </MessageListProvider>
+              <div className="space-y-2">
+                {pinnedSubagents.map(({ toolUseId, tool }) => (
+                  <div key={`pinned-${toolUseId}`} className="flex justify-start">
+                    <TaskDisplay tool={tool} isPendingOverride />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </MessageListProvider>
 
-          <div ref={bottomRef} />
-        </div>
+        <div ref={bottomRef} />
       </div>
 
       <div className="absolute bottom-3 right-3 flex flex-col items-end gap-1 sm:flex-row sm:items-center">

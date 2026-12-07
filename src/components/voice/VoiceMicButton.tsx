@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 interface VoiceMicButtonProps {
   isRecording: boolean;
   onClick: () => void;
+  disabled: boolean;
   error: string | null;
 }
 
@@ -14,7 +15,7 @@ interface VoiceMicButtonProps {
  * Microphone button for voice input. Presentational component —
  * recording state and controls are managed by the parent.
  */
-export function VoiceMicButton({ isRecording, onClick, error }: VoiceMicButtonProps) {
+export function VoiceMicButton({ isRecording, onClick, disabled, error }: VoiceMicButtonProps) {
   return (
     <div className="relative">
       <Button
@@ -22,6 +23,7 @@ export function VoiceMicButton({ isRecording, onClick, error }: VoiceMicButtonPr
         variant={isRecording ? 'destructive' : 'outline'}
         size="icon"
         onClick={onClick}
+        disabled={disabled}
         title={isRecording ? 'Stop recording' : 'Start voice input'}
         className={cn('shrink-0', isRecording && 'animate-pulse')}
       >
