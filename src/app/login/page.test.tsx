@@ -25,6 +25,8 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/lib/auth-context', () => ({ useAuth: () => mocks.auth }));
 
+vi.mock('@/lib/theme-context', () => ({ useTheme: () => ({ theme: 'light' }) }));
+
 vi.mock('@/lib/trpc', () => ({
   trpc: {
     auth: {

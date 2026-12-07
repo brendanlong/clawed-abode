@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Spinner } from '@/components/ui/spinner';
+import { Logo } from '@/components/Logo';
 import { PUBLIC_NEXT_PARAM } from '@/lib/public-files';
 import { claimAutomaticReturn, releaseAutomaticReturn } from '@/lib/public-login-loop';
 
@@ -82,7 +83,8 @@ function LoginForm() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full">
-        <div className="text-center mb-8">
+        <div className="flex items-center justify-center gap-3 mb-8">
+          <Logo isWorking={false} size={40} />
           <h1 className="text-3xl font-bold">Clawed Abode</h1>
         </div>
 
