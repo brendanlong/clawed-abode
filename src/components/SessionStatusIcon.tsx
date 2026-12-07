@@ -31,11 +31,7 @@ export function SessionStatusIcon({ status }: { status: SessionDisplayStatus }) 
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span
-          role="img"
-          aria-label={status}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-md"
-        >
+        <span role="img" aria-label={status} className="inline-flex h-5 shrink-0 items-center">
           <Icon className={cn('h-4 w-4', className)} />
         </span>
       </TooltipTrigger>
