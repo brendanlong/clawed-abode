@@ -150,7 +150,7 @@ function SessionView({ sessionId }: { sessionId: string }) {
     />
   );
 
-  const header = <Header isWorking={isWorking} />;
+  const header = <Header />;
 
   const connectionStatus = (
     <ConnectionStatusIndicator status={streamStatus} onReconnect={reconnectStream} />
@@ -213,7 +213,6 @@ function SessionView({ sessionId }: { sessionId: string }) {
   ) {
     return (
       <>
-        {header}
         <div className="flex-1 flex flex-col min-h-0">
           <SessionHeader session={session} onArchive={archive} isArchiving={isArchiving} />
           {actionErrorAlert}
@@ -253,7 +252,6 @@ function SessionView({ sessionId }: { sessionId: string }) {
 
   return (
     <VoicePlaybackProvider value={playbackValue}>
-      {header}
       <div className="flex-1 flex flex-col min-h-0">
         <SessionHeader
           session={session}
@@ -269,6 +267,7 @@ function SessionView({ sessionId }: { sessionId: string }) {
           onAutoReadToggle={voiceConfig.ttsEnabled ? voiceConfig.setAutoRead : undefined}
           onToggleVoiceMode={() => setVoiceOverlayOpen((prev) => !prev)}
           voiceModeActive={voiceOverlayOpen}
+          isWorking={isWorking}
         />
         {actionErrorAlert}
 
@@ -290,28 +289,38 @@ function SessionView({ sessionId }: { sessionId: string }) {
         ) : (
           <>
             {connectionStatus}
-            {session.status === 'running' && (
-              <ClaudeStatusIndicator
-                isRunning={isClaudeRunning}
-                retry={claudeRetry}
-                backgroundTasks={backgroundTasks}
-                backgroundActive={backgroundActive}
-                onStopBackgroundTask={stopBackgroundTask}
-              />
+            {session.status === 'running' ? (
+              <>
+                <ClaudeStatusIndicator
+                  isRunning={isClaudeRunning}
+                  retry={claudeRetry}
+                  backgroundTasks={backgroundTasks}
+                  backgroundActive={backgroundActive}
+                  onStopBackgroundTask={stopBackgroundTask}
+                />
+                <PromptInput
+                  sessionId={sessionId}
+                  onSubmit={handleSendPrompt}
+                  onInterrupt={interrupt}
+                  isRunning={isClaudeRunning}
+                  isInterrupting={isInterrupting}
+                  commands={commands}
+                  voiceEnabled={voiceConfig.sttEnabled}
+                  voiceAutoSend={voiceConfig.autoSend}
+                  rateLimitHold={rateLimitHold}
+                  queuedCount={queuedMessageIds.length}
+                />
+              </>
+            ) : (
+              <div className="flex items-center justify-center gap-3 border-t bg-muted/50 px-4 py-3 text-sm text-muted-foreground">
+                This session is stopped.
+                {session.canStart && (
+                  <Button size="sm" onClick={start} disabled={isStarting}>
+                    {isStarting ? 'Starting...' : 'Start'}
+                  </Button>
+                )}
+              </div>
             )}
-            <PromptInput
-              sessionId={sessionId}
-              onSubmit={handleSendPrompt}
-              onInterrupt={interrupt}
-              isRunning={isClaudeRunning}
-              isInterrupting={isInterrupting}
-              disabled={session.status !== 'running'}
-              commands={commands}
-              voiceEnabled={voiceConfig.sttEnabled}
-              voiceAutoSend={voiceConfig.autoSend}
-              rateLimitHold={rateLimitHold}
-              queuedCount={queuedMessageIds.length}
-            />
           </>
         )}
       </div>

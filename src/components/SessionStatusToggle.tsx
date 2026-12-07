@@ -13,11 +13,7 @@ interface SessionStatusToggleProps {
   isStopping?: boolean;
 }
 
-/**
- * Status display that doubles as a toggle: a session that can be stopped or
- * started renders as a button labelled with its status that flips it on click.
- * Otherwise it renders a static badge.
- */
+/** The stop or start button for a session that allows one; otherwise its status as a badge. */
 export function SessionStatusToggle({
   status,
   onStart,
@@ -27,15 +23,21 @@ export function SessionStatusToggle({
 }: SessionStatusToggleProps) {
   if (onStop) {
     return (
-      <SessionActionButton action="stop" label="Running" onClick={onStop} isPending={isStopping} />
+      <SessionActionButton
+        action="stop"
+        variant="ghost"
+        className="h-8 w-8"
+        onClick={onStop}
+        isPending={isStopping}
+      />
     );
   }
   if (onStart) {
     return (
       <SessionActionButton
         action="start"
-        label="Stopped"
-        variant="secondary"
+        variant="ghost"
+        className="h-8 w-8"
         onClick={onStart}
         isPending={isStarting}
       />

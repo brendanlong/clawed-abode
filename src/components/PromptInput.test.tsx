@@ -21,7 +21,6 @@ describe('PromptInput', () => {
     onInterrupt: vi.fn(),
     isRunning: false,
     isInterrupting: false,
-    disabled: false,
   };
 
   beforeEach(() => {
@@ -39,21 +38,13 @@ describe('PromptInput', () => {
     it('shows default placeholder when idle', () => {
       render(<PromptInput {...defaultProps} />);
 
-      expect(
-        screen.getByPlaceholderText(/type your message.*enter to send.*shift\+enter for new line/i)
-      ).toBeInTheDocument();
+      expect(screen.getByPlaceholderText(/message claude/i)).toBeInTheDocument();
     });
 
     it('invites sending anyway while Claude is working', () => {
       render(<PromptInput {...defaultProps} isRunning={true} />);
 
       expect(screen.getByPlaceholderText(/claude is working.*send anyway/i)).toBeInTheDocument();
-    });
-
-    it('shows "Session is not running" placeholder when disabled', () => {
-      render(<PromptInput {...defaultProps} disabled={true} />);
-
-      expect(screen.getByPlaceholderText(/session is not running/i)).toBeInTheDocument();
     });
   });
 
@@ -74,12 +65,6 @@ describe('PromptInput', () => {
 
     it('disables send button when input is empty', () => {
       render(<PromptInput {...defaultProps} />);
-
-      expect(screen.getByRole('button', { name: /send/i })).toBeDisabled();
-    });
-
-    it('disables send button when component is disabled', () => {
-      render(<PromptInput {...defaultProps} disabled={true} />);
 
       expect(screen.getByRole('button', { name: /send/i })).toBeDisabled();
     });
@@ -141,19 +126,6 @@ describe('PromptInput', () => {
       await user.type(screen.getByRole('textbox'), '   ');
       await user.click(screen.getByRole('button', { name: /send/i }));
 
-      expect(onSubmit).not.toHaveBeenCalled();
-    });
-
-    it('does not call onSubmit when disabled', async () => {
-      const onSubmit = vi.fn();
-      const user = userEvent.setup();
-      render(<PromptInput {...defaultProps} onSubmit={onSubmit} disabled={true} />);
-
-      // Try to type (won't work since disabled)
-      await user.type(screen.getByRole('textbox'), 'Test');
-      await user.click(screen.getByRole('button', { name: /send/i }));
-
-      expect(screen.getByRole('button', { name: /send/i })).toBeDisabled();
       expect(onSubmit).not.toHaveBeenCalled();
     });
 
@@ -357,19 +329,13 @@ describe('PromptInput', () => {
   });
 
   describe('textarea behavior', () => {
-    it('disables textarea when component is disabled', () => {
-      render(<PromptInput {...defaultProps} disabled={true} />);
-
-      expect(screen.getByRole('textbox')).toBeDisabled();
-    });
-
     it('keeps textarea enabled when Claude is running (messages queue)', () => {
       render(<PromptInput {...defaultProps} isRunning={true} />);
 
       expect(screen.getByRole('textbox')).not.toBeDisabled();
     });
 
-    it('allows typing when not disabled or running', async () => {
+    it('allows typing', async () => {
       const user = userEvent.setup();
       render(<PromptInput {...defaultProps} />);
 

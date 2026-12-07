@@ -21,7 +21,7 @@ interface ClaudeStatusIndicatorProps {
   onStopBackgroundTask: (taskId: string) => void;
 }
 
-/** The turn-status line: retrying / working / background / waiting. */
+/** The turn-status line: retrying / working / background. Idle is the resting state and shows nothing. */
 function TurnStatus({
   isRunning,
   backgroundActive,
@@ -35,7 +35,7 @@ function TurnStatus({
   if (isRunning && retry) {
     const reason = formatRetryReason(retry);
     return (
-      <div className="flex items-center justify-center gap-2 py-3 px-4 bg-amber-500/10 border-t text-sm text-amber-700 dark:text-amber-400">
+      <div className="flex items-center justify-center gap-2 py-2 px-4 bg-amber-500/10 border-t text-sm text-amber-700 dark:text-amber-400">
         <Spinner size="sm" />
         <span>
           Retrying{reason ? ` (${reason})` : ''} — attempt {retry.attempt}/{retry.maxRetries}…
@@ -46,7 +46,7 @@ function TurnStatus({
 
   if (isRunning) {
     return (
-      <div className="flex items-center justify-center gap-2 py-3 px-4 bg-muted/50 border-t text-sm text-muted-foreground">
+      <div className="flex items-center justify-center gap-2 py-2 px-4 bg-muted/50 border-t text-sm text-muted-foreground">
         <Spinner size="sm" />
         <span>Claude is working...</span>
       </div>
@@ -57,19 +57,14 @@ function TurnStatus({
   // claim Claude is "waiting for your message" when work is still in flight.
   if (backgroundActive) {
     return (
-      <div className="flex items-center justify-center gap-2 py-3 px-4 bg-muted/50 border-t text-sm text-muted-foreground">
+      <div className="flex items-center justify-center gap-2 py-2 px-4 bg-muted/50 border-t text-sm text-muted-foreground">
         <div className="w-2 h-2 rounded-full bg-blue-500" />
         <span>Main agent idle — a background task is still running</span>
       </div>
     );
   }
 
-  return (
-    <div className="flex items-center justify-center gap-2 py-3 px-4 bg-muted/30 border-t text-sm text-muted-foreground">
-      <div className="w-2 h-2 rounded-full bg-green-500" />
-      <span>Claude is waiting for your message</span>
-    </div>
-  );
+  return null;
 }
 
 export function ClaudeStatusIndicator({
