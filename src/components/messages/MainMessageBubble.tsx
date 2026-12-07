@@ -20,6 +20,7 @@ import {
   getCopyText,
   getDisplayContent,
   hasElidedResults,
+  isToolCallOnlyMessage,
   loadToolResultTexts,
   type MessageCategory,
 } from './messageHelpers';
@@ -82,12 +83,17 @@ export function MainMessageBubble({
     return extractSpeechText(content);
   }, [isAssistant, isPartial, messageId, playbackEnabled, content]);
 
+  // Tool cards carry their own border, so a message that is only tool calls
+  // gets no bubble around them, and its copy button sits beside the cards.
+  const bareToolCalls =
+    isAssistant && !isPartial && !isInterrupted && isToolCallOnlyMessage(content);
+
   return (
-    <div className="max-w-[85%]">
+    <div className={bareToolCalls ? 'flex max-w-full items-start gap-1' : 'max-w-[85%]'}>
       <div
-        className={cn('rounded-lg p-4', {
+        className={cn(bareToolCalls ? 'min-w-0' : 'rounded-lg p-4', {
           'bg-primary text-primary-foreground ml-auto': isUser,
-          'bg-card border': isAssistant && !isInterrupted && !isPartial,
+          'bg-card border': isAssistant && !isInterrupted && !isPartial && !bareToolCalls,
           'bg-card border border-blue-300 dark:border-blue-700': isAssistant && isPartial,
           'bg-card border border-amber-300 dark:border-amber-700':
             isAssistant && isInterrupted && !isPartial,
@@ -122,7 +128,14 @@ export function MainMessageBubble({
         )}
       </div>
       {!isPartial && (
-        <div className={cn('mt-1 flex items-center gap-1', isUser && 'justify-end')}>
+        <div
+          className={cn(
+            'flex shrink-0 items-center gap-1',
+            // Level with the first card's header (the card has its own top margin).
+            bareToolCalls ? 'mt-4' : 'mt-1',
+            isUser && 'justify-end'
+          )}
+        >
           <CopyButton getText={handleGetCopyText} />
           {textForPlayback && messageId && (
             <MessagePlayButton

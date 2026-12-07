@@ -24,7 +24,7 @@ export default function SettingsPage() {
             <McpOAuthResultBanner />
 
             <Tabs defaultValue="appearance">
-              <TabsList className="mb-4 flex-wrap">
+              <TabsList className="mb-4 h-auto flex-wrap justify-start">
                 <TabsTrigger value="appearance">Appearance</TabsTrigger>
                 <TabsTrigger value="general">General</TabsTrigger>
                 <TabsTrigger value="audio">Audio</TabsTrigger>

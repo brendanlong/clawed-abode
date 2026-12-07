@@ -2,6 +2,7 @@
 
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { formatTokenCount, formatPercentage, type TokenUsageStats } from '@/lib/token-estimation';
+import { formatUsd } from '@/lib/format-usd';
 import { cn } from '@/lib/utils';
 import { getUsageColorClass, USAGE_PILL_CLASS } from './usage-indicator-styles';
 
@@ -30,7 +31,7 @@ function formatTooltipContent(stats: TokenUsageStats): string {
   lines.push(`Context window: ${formatTokenCount(stats.contextWindow)}`);
 
   if (stats.totalCostUsd > 0) {
-    lines.push(`Cost: $${stats.totalCostUsd.toFixed(4)}`);
+    lines.push(`Cost: ${formatUsd(stats.totalCostUsd)}`);
   }
 
   if (stats.model) {
@@ -51,12 +52,7 @@ export function ContextUsageIndicator({ stats, className }: ContextUsageIndicato
   }
 
   const colorClass = getUsageColorClass(stats.percentUsed);
-  const costLabel =
-    stats.totalCostUsd === 0
-      ? null
-      : stats.totalCostUsd < 0.01
-        ? '<$0.01'
-        : `$${stats.totalCostUsd.toFixed(2)}`;
+  const costLabel = stats.totalCostUsd === 0 ? null : formatUsd(stats.totalCostUsd);
 
   return (
     <Tooltip>

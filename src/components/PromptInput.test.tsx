@@ -39,9 +39,7 @@ describe('PromptInput', () => {
     it('shows default placeholder when idle', () => {
       render(<PromptInput {...defaultProps} />);
 
-      expect(
-        screen.getByPlaceholderText(/type your message.*enter to send.*shift\+enter for new line/i)
-      ).toBeInTheDocument();
+      expect(screen.getByPlaceholderText(/message claude/i)).toBeInTheDocument();
     });
 
     it('invites sending anyway while Claude is working', () => {

@@ -7,8 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Logo } from '@/components/Logo';
 import { Settings } from 'lucide-react';
 
-/** `isWorking` animates the logo while the viewed session's agent is busy. */
-export function Header({ isWorking = false }: { isWorking?: boolean }) {
+export function Header() {
   const { isAuthenticated, logout } = useAuth();
 
   return (
@@ -16,7 +15,7 @@ export function Header({ isWorking = false }: { isWorking?: boolean }) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           <Link href="/" className="flex items-center space-x-2">
-            <Logo isWorking={isWorking} />
+            <Logo isWorking={false} />
             <span className="text-xl font-bold">
               Clawed Abode
               <Tooltip>

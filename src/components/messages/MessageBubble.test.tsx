@@ -466,7 +466,7 @@ describe('MessageBubble', () => {
       render(<MessageBubble message={message} />);
 
       expect(screen.getByText('Turn Complete')).toBeInTheDocument();
-      expect(screen.getByText(/\$0\.0123/)).toBeInTheDocument();
+      expect(screen.getByText(/\$0\.01 total/)).toBeInTheDocument();
     });
 
     it('renders error result', () => {

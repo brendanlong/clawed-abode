@@ -10,6 +10,7 @@ import { VoiceAutoReadToggle } from '@/components/voice/VoiceAutoReadToggle';
 import { OpenInEditorButton } from '@/components/OpenInEditorButton';
 import { SessionSettingsButton } from '@/components/SessionSettingsButton';
 import { PrStatusIndicator } from '@/components/PrStatusIndicator';
+import { Logo } from '@/components/Logo';
 import type { Session } from '@/generated/prisma/client';
 import type { SessionView } from '@/lib/session-view';
 
@@ -27,6 +28,8 @@ interface SessionHeaderProps {
   onAutoReadToggle?: (value: boolean) => void;
   onToggleVoiceMode?: () => void;
   voiceModeActive?: boolean;
+  /** Animates the logo while the agent is busy. */
+  isWorking?: boolean;
 }
 
 export function SessionHeader({
@@ -43,23 +46,25 @@ export function SessionHeader({
   onAutoReadToggle,
   onToggleVoiceMode,
   voiceModeActive = false,
+  isWorking = false,
 }: SessionHeaderProps) {
   const repoName = session.repoFullName;
 
   return (
-    <div className="border-b bg-background px-4 py-3">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <Button variant="ghost" size="icon" className="shrink-0" asChild>
+    <div className="border-b bg-background px-2 py-2 sm:px-4">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <Button variant="ghost" className="shrink-0 gap-1 px-2" asChild>
             <Link href="/" aria-label="Back to sessions">
               <ChevronLeft className="w-5 h-5" />
+              <Logo isWorking={isWorking} />
             </Link>
           </Button>
           <div className="min-w-0">
             <EditableSessionName name={session.name} onRename={onRename} />
             {(repoName || session.agentName) && (
               <p className="text-sm text-muted-foreground truncate flex items-center gap-2">
-                {repoName}
+                {repoName && <span className="truncate">{repoName}</span>}
                 {session.agentName && (
                   <span
                     className="font-mono text-xs truncate"
@@ -74,40 +79,38 @@ export function SessionHeader({
           </div>
         </div>
 
-        <div className="flex flex-col items-end gap-1 shrink-0">
-          <div className="flex items-center gap-1">
-            {session.status !== 'archived' && <SessionSettingsButton session={session} />}
-            <OpenInEditorButton sessionId={session.id} />
-            {voiceEnabled && onToggleVoiceMode && (
-              <Button
-                variant={voiceModeActive ? 'secondary' : 'ghost'}
-                size="icon"
-                onClick={onToggleVoiceMode}
-                title={voiceModeActive ? 'Exit voice mode' : 'Enter voice mode'}
-                className="shrink-0 h-8 w-8"
-              >
-                <Mic className="h-4 w-4" />
-              </Button>
-            )}
-            {voiceEnabled && onAutoReadToggle && (
-              <VoiceAutoReadToggle autoRead={autoRead} onToggle={onAutoReadToggle} />
-            )}
-            <SessionStatusToggle
-              status={session.status}
-              onStart={session.canStart ? onStart : undefined}
-              onStop={session.canStop ? onStop : undefined}
-              isStarting={isStarting}
-              isStopping={isStopping}
-            />
-          </div>
+        <div className="flex items-center gap-1 shrink-0">
+          {session.status !== 'archived' && <SessionSettingsButton session={session} />}
+          <OpenInEditorButton sessionId={session.id} />
+          {voiceEnabled && onToggleVoiceMode && (
+            <Button
+              variant={voiceModeActive ? 'secondary' : 'ghost'}
+              size="icon"
+              onClick={onToggleVoiceMode}
+              title={voiceModeActive ? 'Exit voice mode' : 'Enter voice mode'}
+              className="shrink-0 h-8 w-8"
+            >
+              <Mic className="h-4 w-4" />
+            </Button>
+          )}
+          {voiceEnabled && onAutoReadToggle && (
+            <VoiceAutoReadToggle autoRead={autoRead} onToggle={onAutoReadToggle} />
+          )}
+          <SessionStatusToggle
+            status={session.status}
+            onStart={session.canStart ? onStart : undefined}
+            onStop={session.canStop ? onStop : undefined}
+            isStarting={isStarting}
+            isStopping={isStopping}
+          />
           {session.canArchive && onArchive && (
             <SessionActionButton
               action="archive"
               onClick={onArchive}
               isPending={isArchiving}
-              variant="secondary"
+              variant="ghost"
               sessionName={session.name}
-              label="Archive"
+              className="h-8 w-8"
             />
           )}
         </div>

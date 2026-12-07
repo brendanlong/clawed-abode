@@ -7,6 +7,7 @@ import { MarkdownContent } from '@/components/MarkdownContent';
 import { CopyButton } from './CopyButton';
 import { MessageTimestamp } from './MessageTimestamp';
 import { formatAsJson } from './types';
+import { formatUsd } from '@/lib/format-usd';
 
 interface ModelUsageEntry {
   inputTokens?: number;
@@ -68,8 +69,7 @@ function getResultLabel(subtype?: string): { label: string; isError: boolean } {
 }
 
 function formatCost(cost?: number): string {
-  if (cost === undefined) return 'N/A';
-  return `$${cost.toFixed(4)}`;
+  return cost === undefined ? 'N/A' : formatUsd(cost);
 }
 
 function formatTokens(tokens?: number): string {

@@ -2,7 +2,7 @@ import { Component, type RefObject } from 'react';
 import { firstVisibleRowIndex, scrollTopKeepingAnchor } from '@/lib/scroll-anchor';
 
 /** The transcript's top-level rows (messages and relocated subagent boxes). */
-const TOP_ROW_SELECTOR = ':scope > [data-message-id], :scope > [data-subagent-box]';
+export const TOP_ROW_SELECTOR = ':scope > [data-message-id], :scope > [data-subagent-box]';
 
 interface KeepVisibleRowInPlaceProps {
   scrollerRef: RefObject<HTMLElement | null>;

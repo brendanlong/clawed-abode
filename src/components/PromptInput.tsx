@@ -280,8 +280,8 @@ export function PromptInput({
           isClearing={isInterrupting}
         />
       )}
-      <form onSubmit={handleSubmit} className="border-t bg-background p-4">
-        <div className="relative">
+      <form onSubmit={handleSubmit} className="border-t bg-background p-3 sm:p-4">
+        <div className="relative mx-auto max-w-4xl">
           {showCommands && (
             <div
               ref={commandsRef}
@@ -374,7 +374,7 @@ export function PromptInput({
                       ? 'Listening...'
                       : isRunning
                         ? "Claude is working — send anyway, it'll read it as it goes"
-                        : 'Type your message... (Enter to send, Shift+Enter for new line)'
+                        : 'Message Claude'
                 }
                 disabled={disabled}
                 readOnly={isRecording}

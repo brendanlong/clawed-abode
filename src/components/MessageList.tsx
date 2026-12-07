@@ -163,7 +163,13 @@ export function MessageList({
   return (
     <div className="relative flex-1 min-h-0">
       {/* Bottom padding keeps the floating usage indicators off the newest message. */}
-      <div ref={containerRef} className="h-full overflow-y-auto p-4 pb-16 sm:pb-12">
+      {/* Side padding centres the rows in a reading column. A wrapper element would
+          do it too, but KeepVisibleRowInPlace needs the rows as the scroller's children. */}
+      <div
+        ref={containerRef}
+        data-transcript-scroller
+        className="h-full overflow-y-auto px-[max(0.75rem,calc((100%-54rem)/2))] pt-3 pb-16 sm:pt-4 sm:pb-12"
+      >
         {/* Loads older pages when it nears the view. */}
         <div ref={topSentinelRef} className="h-1" />
 

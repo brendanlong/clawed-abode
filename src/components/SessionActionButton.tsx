@@ -26,8 +26,6 @@ interface SessionActionButtonProps {
   isPending: boolean;
   variant?: ButtonVariant;
   sessionName?: string;
-  /** Renders a text button with this label instead of an icon button. */
-  label?: string;
   className?: string;
 }
 
@@ -51,8 +49,8 @@ const archiveConfirmDescription = (name: string) =>
   `This will archive the session "${name}" and remove its workspace. You can still view the message history in archived sessions.`;
 
 /**
- * Button for session actions (start, stop, archive, star): an icon button with a
- * tooltip, or a text button when given a `label`. Archive asks for confirmation.
+ * Icon button with a tooltip for a session action (start, stop, archive, star).
+ * Archive asks for confirmation.
  */
 export function SessionActionButton({
   action,
@@ -60,7 +58,6 @@ export function SessionActionButton({
   isPending,
   variant = 'default',
   sessionName,
-  label,
   className,
 }: SessionActionButtonProps) {
   const config = actionConfig[action];
@@ -71,23 +68,20 @@ export function SessionActionButton({
   const button = (
     <Button
       variant={variant}
-      size={label ? 'sm' : 'icon'}
+      size="icon"
       onClick={isArchive ? undefined : onClick}
       disabled={isPending}
-      aria-label={label ? undefined : accessibleLabel}
-      className={cn(isArchive && 'text-muted-foreground', !label && 'h-11 w-11', className)}
+      aria-label={accessibleLabel}
+      className={cn(isArchive && 'text-muted-foreground', 'h-11 w-11', className)}
     >
-      {isPending ? <Spinner size="sm" /> : !label && <Icon />}
-      {label && (isPending ? config.pendingLabel : label)}
+      {isPending ? <Spinner size="sm" /> : <Icon />}
     </Button>
   );
 
   const trigger =
     isArchive && !isPending ? <AlertDialogTrigger asChild>{button}</AlertDialogTrigger> : button;
 
-  const withTooltip = label ? (
-    trigger
-  ) : (
+  const withTooltip = (
     <Tooltip>
       <TooltipTrigger asChild>{trigger}</TooltipTrigger>
       <TooltipContent side="top">{accessibleLabel}</TooltipContent>
