@@ -39,6 +39,10 @@ jobs:
       - name: Check formatting
         run: pnpm run format:check
 
+      - name: Check for unused code
+        if: ${{ !cancelled() }}
+        run: pnpm run knip
+
       # A tag can be moved to malicious code; a commit SHA can't. Dependabot
       # keeps the pins (and their version comments) current.
       - name: Check GitHub Actions are pinned to commit SHAs
