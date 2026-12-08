@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterAll } from 'vitest';
+import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -27,16 +27,12 @@ describe('getBaseEnv', () => {
     // An empty HOME, so a profile that sets its own SSH_AUTH_SOCK (as this
     // host's does) can't stand in for the server's.
     const home = await mkdtemp(join(tmpdir(), 'agent-env-home-'));
-    const saved = { HOME: process.env.HOME, SSH_AUTH_SOCK: process.env.SSH_AUTH_SOCK };
-    process.env.HOME = home;
-    process.env.SSH_AUTH_SOCK = '/run/user/1000/test-agent.sock';
+    vi.stubEnv('HOME', home);
+    vi.stubEnv('SSH_AUTH_SOCK', '/run/user/1000/test-agent.sock');
     try {
       expect((await getBaseEnv()).SSH_AUTH_SOCK).toBe('/run/user/1000/test-agent.sock');
     } finally {
-      for (const [key, value] of Object.entries(saved)) {
-        if (value === undefined) delete process.env[key];
-        else process.env[key] = value;
-      }
+      vi.unstubAllEnvs();
       await rm(home, { recursive: true, force: true });
     }
   });
