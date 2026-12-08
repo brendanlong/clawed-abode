@@ -1,10 +1,10 @@
 import { z } from 'zod';
 
 /** The CI rollup for a PR's head commit: `none` means it has no checks at all. */
-export const CHECKS_STATES = ['pending', 'success', 'failure', 'none'] as const;
+const CHECKS_STATES = ['pending', 'success', 'failure', 'none'] as const;
 export type ChecksState = (typeof CHECKS_STATES)[number];
 
-export const pullRequestInfoSchema = z.object({
+const pullRequestInfoSchema = z.object({
   number: z.number().int(),
   title: z.string(),
   state: z.enum(['open', 'closed', 'merged']),

@@ -32,7 +32,7 @@ export function describePullRequestState(pr: PullRequestInfo): string {
   return pr.draft ? `draft, ${checks}` : `ready for review, ${checks}`;
 }
 
-export interface PullRequestAuthorSession {
+interface PullRequestAuthorSession {
   id: string;
   name: string;
   status: string;

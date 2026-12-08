@@ -104,7 +104,7 @@ const ResultContentSchema = z.object({
   modelUsage: z.record(z.string(), z.object({ contextWindow: z.number().optional() })).optional(),
 });
 
-export interface ExtractedUsage {
+interface ExtractedUsage {
   inputTokens: number;
   outputTokens: number;
   cacheReadTokens: number;

@@ -85,7 +85,7 @@ export interface ModelUsageWindow {
   resetsAtMs: number | null;
 }
 
-export interface ExtraUsage {
+interface ExtraUsage {
   enabled: boolean;
   monthlyLimit: number | null;
   usedCredits: number | null;

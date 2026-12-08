@@ -39,7 +39,7 @@ const mcpServerEnvValueSchema = z.object({
   isSecret: z.boolean().default(false),
 });
 
-export type McpServerEnvValue = z.infer<typeof mcpServerEnvValueSchema>;
+type McpServerEnvValue = z.infer<typeof mcpServerEnvValueSchema>;
 
 const mcpServerEnvSchema = z.record(z.string(), mcpServerEnvValueSchema);
 
@@ -342,7 +342,7 @@ export function decryptMcpServers(mcpServers: DbMcpServer[]): ResolvedMcpServer[
 // ─── MCP Server Write Plan ───────────────────────────────────────────
 
 /** A value to store as given (encrypted if secret). */
-export interface McpServerValueWrite {
+interface McpServerValueWrite {
   name: string;
   value: string;
   isSecret: boolean;

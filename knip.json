@@ -1,0 +1,9 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["scripts/readme-screenshots-seed.ts", "src/**/*.stdio-fixture.mts"],
+  "ignoreDependencies": ["@prisma/client"],
+  "ignoreBinaries": ["systemd-run"],
+  "ignoreIssues": {
+    "src/components/ui/**": ["exports", "types"]
+  }
+}
