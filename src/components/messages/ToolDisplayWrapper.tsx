@@ -11,7 +11,7 @@ import { useToolResultText } from '@/hooks/useToolResultText';
 import type { ToolCall } from './types';
 
 /** A call's output as an expanded card renders it. */
-export interface ToolOutput {
+interface ToolOutput {
   /** The result text; undefined while the call runs or its elided body loads. */
   text: string | undefined;
   isError: boolean;

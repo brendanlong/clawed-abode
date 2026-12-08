@@ -62,7 +62,7 @@ export interface ResolvedEnvVar {
   value: string;
 }
 
-export interface ResolvedStdioMcpServer {
+interface ResolvedStdioMcpServer {
   name: string;
   type: 'stdio';
   command: string;
@@ -71,7 +71,7 @@ export interface ResolvedStdioMcpServer {
   toolFilter?: McpToolFilter;
 }
 
-export interface ResolvedHttpMcpServer {
+interface ResolvedHttpMcpServer {
   name: string;
   type: z.infer<typeof mcpHttpServerTypeSchema>;
   url: string;

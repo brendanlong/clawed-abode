@@ -290,7 +290,7 @@ export function clampThreshold(value: number): number {
 }
 
 /** Why a session is paused — drives the banner text and the resume nudge. */
-export type HoldReason = 'rejected' | 'threshold';
+type HoldReason = 'rejected' | 'threshold';
 
 export interface RateLimitHold {
   /** Epoch milliseconds at which this session's queued work is released. */

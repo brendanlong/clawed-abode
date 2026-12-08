@@ -122,7 +122,7 @@ export interface DisplayMessage {
 }
 
 /** What a `MessageBubble` renders: a {@link DisplayMessage}, minus what it doesn't need. */
-export interface BubbleMessage {
+interface BubbleMessage {
   id?: string;
   type: string;
   content: unknown;
@@ -140,7 +140,6 @@ export const todoItemSchema = z.object({
   status: z.enum(['pending', 'in_progress', 'completed']).catch('pending'),
   activeForm: z.string().catch(''),
 });
-export type TodoItem = z.infer<typeof todoItemSchema>;
 
 /**
  * Format content as JSON string for copying.

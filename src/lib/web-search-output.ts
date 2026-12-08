@@ -1,6 +1,6 @@
 /** Parsing of the WebSearch tool's text output, shared by its card and the tool-result summary. */
 
-export interface SearchLink {
+interface SearchLink {
   title: string;
   url: string;
 }
