@@ -1,4 +1,8 @@
 import { describe, it, expect } from 'vitest';
+// The sanitizer lazy-loads its HTML layer on the first HTML-shaped input. Loading
+// it here keeps that one-time cost (seconds on a loaded host) out of whichever
+// test happens to run first, where it tripped the 5s test timeout.
+import 'agent-sanitizer/html';
 import type { HookInput, PostToolUseHookInput } from '@anthropic-ai/claude-agent-sdk';
 import {
   sanitizeUntrustedInput,
