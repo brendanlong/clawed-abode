@@ -385,8 +385,6 @@ describe('buildSdkOptions', () => {
 
     const denied = await options.canUseTool!('Bash', { command: 'rm -f $TMPDIR/*.cnt' }, ctx());
     expect(denied).toMatchObject({ behavior: 'deny' });
-    expect(denied).toHaveProperty('message', expect.stringContaining(decisionReason));
-    expect(denied).toHaveProperty('message', expect.stringContaining('${VAR:?}'));
     expect(waitForUserInput).not.toHaveBeenCalled();
 
     await options.canUseTool!(

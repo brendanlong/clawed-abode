@@ -37,18 +37,28 @@ describe('permissionAttentionSummary', () => {
 });
 
 describe('dangerousRmDenial', () => {
-  const rmReason =
-    "Dangerous rm operation on 'rr/*': Claude Code can't follow the directory changes";
+  const rewritable = [
+    'Dangerous rm operation on possibly-empty variable path: $TMPDIR/*.cnt in `rm -f $TMPDIR/*.cnt` (use a literal path: $TMPDIR is normally set, so a guard would not stop this)',
+    'Dangerous rm operation on possibly-empty variable path: $d/* (empty variable can remove everything) in `rm -rf $d/*` (rewrite it as "${d:?}"/* or use a literal path)',
+    "Dangerous rm operation on 'rr/*': Claude Code can't follow the directory changes in this command, so it can't tell what that would remove",
+  ];
+  const forTheUser = [
+    'Dangerous rm operation on working directory or its ancestor: /home/user/repo',
+    'Dangerous rm operation on critical path: /',
+    'Dangerous rm operation on possibly-empty variable path: $d/x in `rm -rf $d/x` (use a literal path: $d is set in this command from `dirname "$f"`, which can be /)',
+    'Force push',
+  ];
 
-  it("turns Claude Code's dangerous-rm check into rewrite advice that keeps the reason", () => {
-    const message = dangerousRmDenial(rmReason, false);
-    expect(message).toContain(rmReason);
-    expect(message).toContain('${VAR:?}');
+  it.each(rewritable)('denies a rewritable rm back to the agent with its reason: %s', (reason) => {
+    expect(dangerousRmDenial(reason, false)).toContain(reason);
   });
 
-  it('leaves other asks, and asks forced by an ask rule, to the user', () => {
-    expect(dangerousRmDenial(rmReason, true)).toBeNull();
-    expect(dangerousRmDenial('Force push', false)).toBeNull();
+  it.each(forTheUser)('leaves asks a rewrite cannot fix to the user: %s', (reason) => {
+    expect(dangerousRmDenial(reason, false)).toBeNull();
+  });
+
+  it('leaves asks forced by an ask rule, or without a reason, to the user', () => {
+    expect(dangerousRmDenial(rewritable[0], true)).toBeNull();
     expect(dangerousRmDenial(null, false)).toBeNull();
   });
 });
