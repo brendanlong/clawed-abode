@@ -38,3 +38,18 @@ export function permissionInputPreview(input: Record<string, unknown>): string {
   }
   return JSON.stringify(input, null, 2);
 }
+
+// The kinds of Claude Code's dangerous-rm check that a rewrite gets past, minus
+// the ones where it says a guard won't help (doc/claude-sessions.md).
+const REWRITABLE_RM_REASON =
+  /^Dangerous rm(?:dir)? operation (?:on possibly-empty variable path|on '[^']*': Claude Code can't follow the directory changes)/;
+const UNGUARDABLE_RM_REASON = /is set in this command|Claude Code added a check/;
+
+/** The deny message for an ask the agent should rewrite instead of the user approving, or null. */
+export function dangerousRmDenial(reason: string | null, forcedByAskRule: boolean): string | null {
+  if (forcedByAskRule || !reason) return null;
+  if (!REWRITABLE_RM_REASON.test(reason) || UNGUARDABLE_RM_REASON.test(reason)) return null;
+  return `${reason}
+
+Clawed Abode denies these automatically instead of asking the user. Rewrite the command so its target is known before it runs: use an absolute path instead of \`cd\` plus a relative rm, guard each variable with \`\${VAR:?}\` (e.g. \`rm -f "\${TMPDIR:?}"/*.log\`), or use \`find DIR -name 'PATTERN' -delete\`.`;
+}
