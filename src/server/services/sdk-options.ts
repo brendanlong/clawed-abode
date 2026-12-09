@@ -9,7 +9,7 @@ import { AGENT_NAME_ENV } from '@/lib/agent-name';
 import { env } from '@/lib/env';
 import { CLAUDE_CREDENTIAL_ENV_VARS, llmProxyEnv, usesLlmProxy } from '@/lib/llm-proxy';
 import { createLogger } from '@/lib/logger';
-import type { PermissionRequest } from '@/lib/permission-request';
+import { dangerousRmDenial, type PermissionRequest } from '@/lib/permission-request';
 import { prToolEffect } from '@/lib/pull-request';
 import type { SanitizationInfo } from '@/lib/sanitization';
 import {
@@ -211,6 +211,14 @@ export async function buildSdkOptions(params: {
     // No running-state toggle here: the turn genuinely remains active while parked.
     canUseTool: async (toolName, input, request): Promise<PermissionResult> => {
       const { toolUseID: toolUseId, signal } = request;
+      const rmDenial = dangerousRmDenial(
+        request.decisionReason ?? null,
+        request.matchedAskRule !== undefined
+      );
+      if (rmDenial) {
+        log.info('canUseTool: Denied dangerous rm', { sessionId, toolUseId });
+        return { behavior: 'deny', message: rmDenial };
+      }
       log.info('canUseTool: Waiting for user input', { sessionId, toolName, toolUseId });
       if (INTERACTIVE_TOOLS.has(toolName)) {
         return await waitForUserInput({ kind: 'interactive', toolName, toolUseId, input }, signal);

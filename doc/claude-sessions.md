@@ -59,6 +59,8 @@ An `ExitPlanMode` "request changes" resolves `deny` with the feedback so Claude 
 
 Every other call that reaches `canUseTool` is one the [permission mode](settings.md#permission-mode) asked about (in auto mode, one the classifier couldn't decide). It parks the same way, but its UI is **live-only**: the parked calls go to clients as the `permissions` stream channel and render as Allow/Deny cards above the composer, not on the transcript's tool block, which can't tell a call waiting for permission from one still running, and may be inside a collapsed subagent. There is no fallback path: once the query is gone, so is the call it asked about. A deny carries the user's optional note to Claude.
 
+The exception is Claude Code's "Dangerous rm operation" safety check, which asks even in bypass mode, almost always over scratch cleanup like `rm -f $TMPDIR/*.log`. Since a rewrite (an absolute path, or `${VAR:?}`) always gets past it, it is denied straight back to the agent with that advice instead of prompting the user, unless the user's own ask rule forced the prompt ([`permission-request.ts`](../src/lib/permission-request.ts)).
+
 ## Needs You
 
 The only notification is the agent asking for the user: the built-in `notify_user` tool ([`settings.md`](settings.md#built-in-tools)), or a tool call parking for an answer or for permission. Either sets `Session.attentionAt` and a one-line `attentionSummary` ([`session-attention.ts`](../src/server/services/session-attention.ts)), shown in the session list, and emits an `attention` list event that the notifier turns into a desktop notification.

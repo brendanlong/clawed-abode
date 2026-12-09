@@ -373,6 +373,30 @@ describe('buildSdkOptions', () => {
     );
   });
 
+  it("canUseTool denies Claude Code's dangerous-rm asks back to the agent unless an ask rule forced them", async () => {
+    const { options } = await build(settings());
+    type ToolContext = Parameters<NonNullable<typeof options.canUseTool>>[2];
+    const signal = new AbortController().signal;
+    const decisionReason =
+      'Dangerous rm operation on possibly-empty variable path: $TMPDIR/*.cnt in `rm -f $TMPDIR/*.cnt`';
+    const ctx = (extra: Partial<ToolContext> = {}) =>
+      ({ toolUseID: 't', signal, requestId: 'r', decisionReason, ...extra }) as ToolContext;
+    waitForUserInput.mockClear();
+
+    const denied = await options.canUseTool!('Bash', { command: 'rm -f $TMPDIR/*.cnt' }, ctx());
+    expect(denied).toMatchObject({ behavior: 'deny' });
+    expect(denied).toHaveProperty('message', expect.stringContaining(decisionReason));
+    expect(denied).toHaveProperty('message', expect.stringContaining('${VAR:?}'));
+    expect(waitForUserInput).not.toHaveBeenCalled();
+
+    await options.canUseTool!(
+      'Bash',
+      { command: 'rm -f $TMPDIR/*.cnt' },
+      ctx({ matchedAskRule: { source: 'projectSettings', toolName: 'Bash' } })
+    );
+    expect(waitForUserInput).toHaveBeenCalledOnce();
+  });
+
   it('schedules a branch/PR refresh after a tool call that may change them', async () => {
     const { options } = await build(settings());
     const hooks = options.hooks!.PostToolUse![0].hooks;

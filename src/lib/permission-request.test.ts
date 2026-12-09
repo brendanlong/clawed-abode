@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  dangerousRmDenial,
   permissionAttentionSummary,
   permissionInputPreview,
   type PermissionRequest,
@@ -32,5 +33,22 @@ describe('permissionAttentionSummary', () => {
     expect(permissionAttentionSummary(request())).toBe(
       'Permission needed: Claude wants to use Bash'
     );
+  });
+});
+
+describe('dangerousRmDenial', () => {
+  const rmReason =
+    "Dangerous rm operation on 'rr/*': Claude Code can't follow the directory changes";
+
+  it("turns Claude Code's dangerous-rm check into rewrite advice that keeps the reason", () => {
+    const message = dangerousRmDenial(rmReason, false);
+    expect(message).toContain(rmReason);
+    expect(message).toContain('${VAR:?}');
+  });
+
+  it('leaves other asks, and asks forced by an ask rule, to the user', () => {
+    expect(dangerousRmDenial(rmReason, true)).toBeNull();
+    expect(dangerousRmDenial('Force push', false)).toBeNull();
+    expect(dangerousRmDenial(null, false)).toBeNull();
   });
 });

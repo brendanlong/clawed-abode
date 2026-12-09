@@ -38,3 +38,17 @@ export function permissionInputPreview(input: Record<string, unknown>): string {
   }
   return JSON.stringify(input, null, 2);
 }
+
+/**
+ * Claude Code's "Dangerous rm operation" safety check asks a person even in
+ * bypass mode, almost always over scratch cleanup like `rm -f $TMPDIR/*.log`.
+ * A rewrite always gets past it, so the agent gets the reason back instead of
+ * the user getting a prompt. Asks forced by the user's own ask rule still go
+ * to the user. Returns the deny message, or null to ask as usual.
+ */
+export function dangerousRmDenial(reason: string | null, forcedByAskRule: boolean): string | null {
+  if (forcedByAskRule || !reason?.startsWith('Dangerous rm operation')) return null;
+  return `${reason}
+
+Clawed Abode denies these automatically instead of asking the user. Rewrite the command so its target is known before it runs: use an absolute path instead of \`cd\` plus a relative rm, guard each variable with \`\${VAR:?}\` (e.g. \`rm -f "\${TMPDIR:?}"/*.log\`), or use \`find DIR -name 'PATTERN' -delete\`.`;
+}
