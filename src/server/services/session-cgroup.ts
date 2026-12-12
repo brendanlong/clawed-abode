@@ -4,7 +4,6 @@ import { createRequire } from 'node:module';
 import { randomBytes } from 'node:crypto';
 import { writeFile, chmod, mkdir, access, rename } from 'node:fs/promises';
 import { constants as fsConstants } from 'node:fs';
-import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { env } from '@/lib/env';
 import { createLogger, toError } from '@/lib/logger';
@@ -19,8 +18,12 @@ import {
 const execFileAsync = promisify(execFile);
 const log = createLogger('session-cgroup');
 
-/** App-owned home for generated scripts (not world-writable /tmp, not tmp-reaped). */
-const LAUNCHER_DIR = join(homedir(), '.clawed');
+/**
+ * Generated scripts live in this instance's own data dir, not a per-user path:
+ * the prod server, dev servers, and integration tests share the host user, and
+ * each must run its own checkout's launcher. Not /tmp: world-writable and reaped.
+ */
+const LAUNCHER_DIR = join(process.cwd(), 'data');
 
 /** Resolved config needed to launch a session inside a systemd user scope. */
 export interface SessionScopeConfig {
