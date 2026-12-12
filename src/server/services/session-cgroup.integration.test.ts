@@ -408,4 +408,9 @@ describe('getSessionScopeConfig', () => {
     await expect(access(config!.claudeBin, fsConstants.X_OK)).resolves.toBeUndefined();
     await expect(access(config!.launcherPath, fsConstants.X_OK)).resolves.toBeUndefined();
   }, 20000);
+
+  it("writes the launcher inside this instance's checkout, not a path shared with other instances", async () => {
+    const config = await getSessionScopeConfig();
+    expect(config!.launcherPath.startsWith(join(process.cwd(), '/'))).toBe(true);
+  }, 20000);
 });
