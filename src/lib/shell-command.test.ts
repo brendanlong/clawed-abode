@@ -10,7 +10,7 @@ import {
 describe('isShellCommandDraft', () => {
   it('switches to shell mode as soon as a leading ! is typed', () => {
     expect(isShellCommandDraft('!')).toBe(true);
-    expect(isShellCommandDraft(' !ls')).toBe(true);
+    expect(isShellCommandDraft(' !ls')).toBe(false);
     expect(isShellCommandDraft('ls !')).toBe(false);
     expect(isShellCommandDraft('')).toBe(false);
   });
@@ -19,7 +19,8 @@ describe('isShellCommandDraft', () => {
 describe('parseShellCommand', () => {
   it('returns the command after a leading !', () => {
     expect(parseShellCommand('!uv run python build.py')).toBe('uv run python build.py');
-    expect(parseShellCommand('  ! ls -la\n')).toBe('ls -la');
+    expect(parseShellCommand('! ls -la\n')).toBe('ls -la');
+    expect(parseShellCommand(' !ls')).toBeNull();
   });
 
   it('ignores prompts that are not commands', () => {
