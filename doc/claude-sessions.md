@@ -45,6 +45,10 @@ A recalled message's bubble is **deleted** (`message_removed`) — it describes 
 
 Known limitation: `message_removed` is live-only — it carries no sequence, so it isn't replayed on SSE resume and the client doesn't refetch history on reconnect. A client that is disconnected while a _different_ tab hits Stop keeps showing the deleted bubble until it reloads. The DB stays correct; only that client's cache is stale.
 
+### `!` Shell Commands
+
+A typed prompt starting with `!` runs as a shell command, as in the CLI: hooks that deny a tool call often tell the agent the user can run it with `!`. The SDK has no input for this (the CLI's bash mode is interactive-only; SDK hosts are expected to run the command themselves), so the server runs it with bash ([`shell-command.ts`](../src/server/services/shell-command.ts)) in the workspace, with the CLI's env and in a child of the session's scope, outside the agent's hooks and permission mode. The command and its output are then sent as an ordinary prompt in the CLI's `<bash-input>`/`<bash-stdout>` transcript format, which the model reads as the user having run it, so the agent responds like the CLI's default (`respondToBashCommands`). Nothing shows until the command finishes; Stop kills it. Output is kept to its last 30,000 characters per stream, the CLI's default inline limit.
+
 ## Interactive Tools (AskUserQuestion / ExitPlanMode)
 
 `canUseTool` parks a promise keyed by the SDK's `toolUseID` ([`pending-input.ts`](../src/server/services/pending-input.ts)); any number can park at once, since parallel subagents each can, and one the CLI aborts (an interrupt) is dropped. The parked promise dies with the query (stop, delete, restart), but the `tool_use` block lives in the DB forever — so **the server is authoritative and the UI stays dumb**: answer controls show whenever a `tool_use` block has no matching `tool_result`, purely DB-derived, never consulting running-state. Server routing (`submitToolResponse` in [`src/server/routers/claude.ts`](../src/server/routers/claude.ts)):

@@ -103,11 +103,26 @@ vi.mock('./session-cgroup', () => ({
   stopSessionScope: mockStopSessionScope,
 }));
 
+// The real runner spawns bash under the (fake) launcher; its own integration test covers that.
+const mockRunShellCommand = vi.hoisted(() =>
+  vi.fn(async (_sessionId: string, _ctx: unknown, command: string) => ({
+    command,
+    stdout: 'ran\n',
+    stderr: '',
+    exitCode: 0,
+  }))
+);
+vi.mock('./shell-command', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./shell-command')>()),
+  runShellCommand: mockRunShellCommand,
+}));
+
 import { createPushable } from '@/lib/pushable';
 import { resetEnvCache } from '@/lib/env';
 import { resetBaseEnvCache } from './agent-env';
 import { sessionScopeUnitName } from '@/lib/session-scope';
 import { partialMessageId } from '@/lib/message-cache';
+import { parseShellCommandPrompt } from '@/lib/shell-command';
 import type { PartialAssistantMessage } from './stream-accumulator';
 
 // Imported dynamically in beforeAll (after setupTestDb sets DATABASE_URL), since
@@ -426,6 +441,46 @@ describe('claude-runner persistent streaming loop', () => {
     await waitFor(() => !isClaudeRunning(sessionId));
     expect(mockSseEvents.emitClaudeRunning).toHaveBeenCalledWith(sessionId, true);
     expect(mockSseEvents.emitClaudeRunning).toHaveBeenCalledWith(sessionId, false);
+
+    stopSession(sessionId);
+  });
+
+  it('runs a ! prompt as a shell command and sends its output to the agent', async () => {
+    const fake = makeFakeQuery();
+    _setQueryFactory(fake.factory);
+    const sessionId = await createRunningSession();
+
+    await sendUserMessage(sessionId, '!make build', [], { listening: true });
+    await fake.deliver();
+
+    expect(mockRunShellCommand).toHaveBeenCalledWith(
+      sessionId,
+      expect.objectContaining({ workingDir: expect.any(String) }),
+      'make build'
+    );
+    const sent = String(fake.inputs[0].message.content);
+    expect(parseShellCommandPrompt(sent)).toEqual({
+      command: 'make build',
+      stdout: 'ran\n',
+      stderr: '',
+      exitCode: 0,
+    });
+    const [persisted] = await messagesFor(sessionId);
+    expect(JSON.parse(persisted.content)).toMatchObject({ type: 'user', content: sent });
+
+    stopSession(sessionId);
+  });
+
+  it('never runs an app-originated message as a shell command', async () => {
+    const fake = makeFakeQuery();
+    _setQueryFactory(fake.factory);
+    const sessionId = await createRunningSession();
+
+    await sendUserMessage(sessionId, '!not a command', [], { userInitiated: false });
+    await fake.deliver();
+
+    expect(mockRunShellCommand).not.toHaveBeenCalled();
+    expect(fake.inputs[0].message.content).toBe('!not a command');
 
     stopSession(sessionId);
   });

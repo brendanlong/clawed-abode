@@ -23,6 +23,7 @@ import { buildAgentEnv } from './agent-env';
 import { BUILTIN_MCP_SERVER_NAME, builtinToolsPrompt } from '@/lib/builtin-tools';
 import { buildBuiltinMcpServer } from './builtin-mcp';
 import type { GptAgentContext } from './gpt-agent';
+import type { ShellContext } from './shell-command';
 import { sanitizeToolOutputHook } from './input-sanitizer';
 import { writeSessionMcpConfig, removeSessionMcpConfig } from './mcp-config-file';
 import { linkCreatedPullRequests, scheduleBranchPrRefresh } from './session-branch-pr';
@@ -60,6 +61,8 @@ export interface SdkOptionsResult {
    * must pass it again or the SDK disconnects it.
    */
   builtinMcpServer: McpSdkServerConfigWithInstance | null;
+  /** How the user's `!` commands run in this session. */
+  shell: ShellContext;
 }
 
 /** The record for a live `setMcpServers`: the configured servers plus the built-in one. */
@@ -181,6 +184,7 @@ export async function buildSdkOptions(params: {
           scope,
         }
       : null;
+  const shell: ShellContext = { workingDir, env: { ...agentEnv }, scope };
   const mcpServersRecord = buildMcpServersRecord(settings.mcpServers);
 
   const options: Options = {
@@ -303,12 +307,12 @@ export async function buildSdkOptions(params: {
     };
   }
 
-  if (!scope) return { options, sessionScope: null, builtinMcpServer };
+  if (!scope) return { options, sessionScope: null, builtinMcpServer, shell };
 
   await ensureSessionsSliceLimits();
   options.pathToClaudeCodeExecutable = scope.launcherPath;
   agentEnv[SESSION_SCOPE_ENV] = scope.sessionScope;
   agentEnv[CLAUDE_BIN_ENV] = scope.claudeBin;
   agentEnv[SESSIONS_SLICE_ENV] = SESSIONS_SLICE;
-  return { options, sessionScope: scope.sessionScope, builtinMcpServer };
+  return { options, sessionScope: scope.sessionScope, builtinMcpServer, shell };
 }
