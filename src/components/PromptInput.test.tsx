@@ -377,4 +377,25 @@ describe('PromptInput', () => {
       expect(textarea).toHaveValue('Hello');
     });
   });
+
+  describe('shell command mode', () => {
+    it('shows the shell indicator and a Run button once a leading ! is typed', async () => {
+      const user = userEvent.setup();
+      render(<PromptInput {...defaultProps} />);
+      const textarea = screen.getByRole('textbox');
+
+      await user.type(textarea, '!');
+      expect(screen.getByText(/Shell command/)).toBeInTheDocument();
+      // A bare ! has no command to run.
+      expect(screen.getByRole('button', { name: 'Run' })).toBeDisabled();
+
+      await user.type(textarea, 'ls');
+      expect(screen.getByRole('button', { name: 'Run' })).toBeEnabled();
+
+      await user.clear(textarea);
+      await user.type(textarea, 'hi!');
+      expect(screen.queryByText(/Shell command/)).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Send' })).toBeInTheDocument();
+    });
+  });
 });

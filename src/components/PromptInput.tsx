@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import type { SlashCommand } from '@anthropic-ai/claude-agent-sdk';
-import { X } from 'lucide-react';
+import { SquareTerminal, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { VoiceMicButton } from '@/components/voice/VoiceMicButton';
@@ -20,6 +20,8 @@ import {
 } from '@/lib/cancelled-prompt';
 import type { RateLimitHold } from '@/lib/rate-limit';
 import { joinSpeechText } from '@/lib/speech-transcript';
+import { isShellCommandDraft, parseShellCommand } from '@/lib/shell-command';
+import { cn } from '@/lib/utils';
 
 interface ComposerDraft {
   text: string;
@@ -170,7 +172,12 @@ export function PromptInput({
   // Submit is allowed with typed text OR at least one attachment, and stays
   // allowed while a turn is running — the message goes straight to the agent,
   // which reads it mid-turn.
-  const canSubmit = (prompt.trim().length > 0 || attachments.length > 0) && !disabled;
+  // Mirrors how `useClaudeState.send` routes the draft: attachments make it a prompt.
+  const shellMode = attachments.length === 0 && isShellCommandDraft(prompt);
+  const canSubmit =
+    (shellMode
+      ? parseShellCommand(prompt) !== null
+      : prompt.trim().length > 0 || attachments.length > 0) && !disabled;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -352,6 +359,15 @@ export function PromptInput({
             </div>
           )}
 
+          {shellMode && (
+            <div className="mb-2 flex items-center gap-1.5 text-xs text-green-700 dark:text-green-400">
+              <SquareTerminal className="h-3.5 w-3.5" />
+              <span>
+                Shell command: runs in the session&apos;s workspace, then Claude sees the output
+              </span>
+            </div>
+          )}
+
           <div className="flex items-end gap-2">
             <AttachFilesButton
               variant="ghost"
@@ -379,7 +395,10 @@ export function PromptInput({
                 disabled={disabled}
                 readOnly={isRecording}
                 rows={1}
-                className="min-h-[44px] resize-none"
+                className={cn(
+                  'min-h-[44px] resize-none',
+                  shellMode && 'font-mono border-green-600 focus-visible:ring-green-600/40'
+                )}
               />
             </div>
 
@@ -405,7 +424,7 @@ export function PromptInput({
               </Button>
             )}
             <Button type="submit" disabled={!canSubmit}>
-              Send
+              {shellMode ? 'Run' : 'Send'}
             </Button>
           </div>
         </div>

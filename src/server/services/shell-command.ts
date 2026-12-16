@@ -3,6 +3,7 @@ import { abortRegistry } from '@/lib/abort-registry';
 import { createLogger, toError } from '@/lib/logger';
 import { childScopeEnv, childScopeUnitName, type SessionScopeContext } from '@/lib/session-scope';
 import { OutputTail, type ShellCommandResult } from '@/lib/shell-command';
+import { redactSecrets } from './secret-redaction';
 import { sessionScopeNonce, stopScope } from './session-cgroup';
 
 const log = createLogger('shell-command');
@@ -46,7 +47,11 @@ export async function runShellCommand(
     ...(unit ? childScopeEnv(unit, 'bash') : {}),
   };
 
-  log.info('Running shell command', { sessionId });
+  // Logged in full, like the transcript, after the same secret redaction.
+  log.info('Running shell command', {
+    sessionId,
+    command: (await redactSecrets(command)).text,
+  });
   try {
     return await new Promise<ShellCommandResult | null>((resolve) => {
       const stdout = new OutputTail(OUTPUT_LIMIT);

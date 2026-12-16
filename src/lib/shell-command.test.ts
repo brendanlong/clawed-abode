@@ -1,10 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import {
   OutputTail,
+  isShellCommandDraft,
   formatShellCommandPrompt,
   parseShellCommand,
   parseShellCommandPrompt,
 } from './shell-command';
+
+describe('isShellCommandDraft', () => {
+  it('switches to shell mode as soon as a leading ! is typed', () => {
+    expect(isShellCommandDraft('!')).toBe(true);
+    expect(isShellCommandDraft(' !ls')).toBe(true);
+    expect(isShellCommandDraft('ls !')).toBe(false);
+    expect(isShellCommandDraft('')).toBe(false);
+  });
+});
 
 describe('parseShellCommand', () => {
   it('returns the command after a leading !', () => {

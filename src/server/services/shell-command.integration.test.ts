@@ -4,7 +4,14 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { abortShellCommands, runShellCommand, type ShellContext } from './shell-command';
 
-vi.mock('@/lib/logger', async () => (await import('@/test/mock-logger')).mockLoggerModule());
+const mockInfo = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/logger', async () => {
+  const mocked = (await import('@/test/mock-logger')).mockLoggerModule();
+  return { ...mocked, createLogger: () => ({ ...mocked.createLogger(), info: mockInfo }) };
+});
+
+// Assembled at runtime so this file doesn't itself trip secret scanners.
+const GITHUB_TOKEN = 'ghp' + '_' + 'A1b2C3d4'.repeat(4) + 'E5f6';
 
 let dir: string;
 let ctx: ShellContext;
@@ -58,5 +65,12 @@ describe('runShellCommand', () => {
     const result = await runShellCommand('s3', ctx, 'sleep 30 & echo started');
     expect(result?.stdout).toBe('started\n');
     expect(Date.now() - started).toBeLessThan(5000);
+  });
+
+  it('logs the command with secrets redacted', async () => {
+    await runShellCommand('s1', ctx, `echo ${GITHUB_TOKEN} >/dev/null; echo done`);
+    const logged = JSON.stringify(mockInfo.mock.calls);
+    expect(logged).toContain('echo done');
+    expect(logged).not.toContain(GITHUB_TOKEN);
   });
 });

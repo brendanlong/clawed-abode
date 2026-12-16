@@ -12,11 +12,15 @@ export interface ShellCommandResult {
   exitCode: number | null;
 }
 
+/** Whether a draft is in shell-command mode: it starts with `!`, as in the CLI. */
+export function isShellCommandDraft(text: string): boolean {
+  return text.trimStart().startsWith('!');
+}
+
 /** The command a prompt asks to run, or null when it isn't a `!` command. */
 export function parseShellCommand(prompt: string): string | null {
-  const trimmed = prompt.trim();
-  if (!trimmed.startsWith('!')) return null;
-  const command = trimmed.slice(1).trim();
+  if (!isShellCommandDraft(prompt)) return null;
+  const command = prompt.trim().slice(1).trim();
   return command === '' ? null : command;
 }
 
