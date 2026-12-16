@@ -62,7 +62,7 @@ export function sessionScopeUnitName(sessionId: string, nonce: string): string {
 
 /**
  * A unit for a process the app starts on a session's behalf outside its CLI (a
- * GPT agent run), named under the session's scope so stopping the session stops
+ * GPT agent run, a user's `!` command), named under the session's scope so stopping the session stops
  * it too. The session scope's random nonce keeps {@link childScopePattern} from
  * ever matching another instance's units.
  */
@@ -72,6 +72,18 @@ export function childScopeUnitName(sessionScope: string, nonce: string): string 
 
 export function childScopePattern(sessionScope: string): string {
   return `${sessionScope.replace(/\.scope$/, '')}-child-*.scope`;
+}
+
+/** How a session's CLI is scoped, so work the app starts for it can get a child scope. */
+export interface SessionScopeContext {
+  launcherPath: string;
+  claudeBin: string;
+  sessionScope: string;
+}
+
+/** Env that makes the launcher run `bin` in child scope `unit`, under the sessions slice. */
+export function childScopeEnv(unit: string, bin: string): Record<string, string> {
+  return { [SESSION_SCOPE_ENV]: unit, [CLAUDE_BIN_ENV]: bin, [SESSIONS_SLICE_ENV]: SESSIONS_SLICE };
 }
 
 /**

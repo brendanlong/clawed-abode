@@ -47,7 +47,7 @@ Known limitation: `message_removed` is live-only — it carries no sequence, so 
 
 ### `!` Shell Commands
 
-A typed prompt starting with `!` runs as a shell command, as in the CLI: hooks that deny a tool call often tell the agent the user can run it with `!`. The SDK has no input for this (the CLI's bash mode is interactive-only; SDK hosts are expected to run the command themselves), so the server runs it with bash ([`shell-command.ts`](../src/server/services/shell-command.ts)) in the workspace, with the CLI's env and in a child of the session's scope, outside the agent's hooks and permission mode. The command and its output are then sent as an ordinary prompt in the CLI's `<bash-input>`/`<bash-stdout>` transcript format, which the model reads as the user having run it, so the agent responds like the CLI's default (`respondToBashCommands`). Nothing shows until the command finishes; Stop kills it. Output is kept to its last 30,000 characters per stream, the CLI's default inline limit.
+A typed prompt starting with `!` runs as a shell command, as in the CLI: hooks that deny a tool call often tell the agent the user can run it with `!`. The SDK has no input for the CLI's bash mode (SDK hosts run the command themselves), so the server runs it ([`shell-command.ts`](../src/server/services/shell-command.ts)) like the agent's Bash tool would, but outside its hooks and permission mode. The output is sent as an ordinary prompt in the CLI's `<bash-input>`/`<bash-stdout>` transcript format, which the model reads as the user having run it, so the agent responds as with the CLI's default. While it runs the session shows as running, so Stop kills it; a killed command sends nothing.
 
 ## Interactive Tools (AskUserQuestion / ExitPlanMode)
 

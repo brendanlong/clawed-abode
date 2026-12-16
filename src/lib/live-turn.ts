@@ -76,6 +76,12 @@ export interface LiveTurnState {
    * will ever arrive to flip `turnActive` back, so the recall must.
    */
   optimisticTurnActive: boolean;
+  /**
+   * The user's `!` commands still running. Not agent work, but the composer shows
+   * them as running so Stop is there to kill them. Not reset by `torn_down`:
+   * teardown kills them, and each one's end is always reported.
+   */
+  shellCommands: number;
 }
 
 export const INITIAL_LIVE_TURN: LiveTurnState = {
@@ -84,6 +90,7 @@ export const INITIAL_LIVE_TURN: LiveTurnState = {
   commandLifecycleSeen: false,
   interruptRequested: false,
   optimisticTurnActive: false,
+  shellCommands: 0,
 };
 
 export type LiveEvent =
@@ -98,7 +105,9 @@ export type LiveEvent =
   /** No interrupt-driven turn-end is coming after all. */
   | { type: 'interrupt_failed' }
   /** The query is gone: everything live dies with it. */
-  | { type: 'torn_down' };
+  | { type: 'torn_down' }
+  | { type: 'shell_command_started' }
+  | { type: 'shell_command_finished' };
 
 export interface LiveOutcome {
   state: LiveTurnState;
@@ -186,6 +195,12 @@ export function reduceLiveTurn(state: LiveTurnState, event: LiveEvent): LiveOutc
 
     case 'interrupt_failed':
       return settled({ ...state, interruptRequested: false });
+
+    case 'shell_command_started':
+      return settled({ ...state, shellCommands: state.shellCommands + 1 });
+
+    case 'shell_command_finished':
+      return settled({ ...state, shellCommands: state.shellCommands - 1 });
 
     case 'torn_down': {
       // Deliveries in flight die with the query; their bubbles stay (they may
@@ -291,7 +306,7 @@ export interface LiveView {
 
 export function liveView(state: LiveTurnState): LiveView {
   return {
-    running: isRunning(state),
+    running: isRunning(state) || state.shellCommands > 0,
     pendingMessageIds: [...state.inFlight.values()]
       .filter((c) => !c.started)
       .map((c) => c.messageId),

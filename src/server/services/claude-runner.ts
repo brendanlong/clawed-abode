@@ -78,7 +78,7 @@ import {
 } from './session-commands';
 import { resolveAgentName } from './agent-name';
 import { abortGptRuns, hasActiveGptRuns } from './gpt-agent';
-import { abortShellCommands, hasActiveShellCommands, runShellCommand } from './shell-command';
+import { abortShellCommands, runShellCommand } from './shell-command';
 import { formatShellCommandPrompt, parseShellCommand } from '@/lib/shell-command';
 import { requestAttention } from './session-attention';
 import {
@@ -627,7 +627,7 @@ async function applyLiveSettingsNow(sessionId: string, state: SessionState): Pro
       !isRunning(state.turn) &&
       state.turn.status.backgroundTasks.size === 0 &&
       !hasActiveGptRuns(sessionId) &&
-      !hasActiveShellCommands(sessionId)
+      state.turn.shellCommands === 0
     ) {
       log.info('Restarting query for a settings change', {
         sessionId,
@@ -758,7 +758,8 @@ export async function sendUserMessage(
 /**
  * Run a user's `!` command, then send the command and its output to the agent as
  * the user's prompt, so both see it and the agent responds (the CLI's default).
- * Nothing shows until it finishes; Stop kills it.
+ * While it runs the session shows as running, so Stop can kill it. A killed
+ * command sends nothing: the user stopped it, and its query may be gone.
  *
  * A session paused for a rate limit can still run one if its query is up (the
  * output is queued like any prompt), but a paused session's query is never
@@ -775,7 +776,14 @@ async function sendShellCommand(sessionId: string, command: string): Promise<voi
     );
   }
   await bumpSessionActivity(sessionId);
-  const result = await runShellCommand(sessionId, state.live.shell, command);
+  dispatch(sessionId, state, { type: 'shell_command_started' });
+  let result;
+  try {
+    result = await runShellCommand(sessionId, state.live.shell, command);
+  } finally {
+    dispatch(sessionId, state, { type: 'shell_command_finished' });
+  }
+  if (!result) throw new Error('The shell command was stopped');
   await sendUserMessage(sessionId, formatShellCommandPrompt(result), [], { userInitiated: false });
 }
 
@@ -882,7 +890,7 @@ export function getLiveSessionState(sessionId: string): RunnerLiveState {
   const state = sessions.get(sessionId);
   const live = state?.live ?? null;
   return {
-    running: state ? isRunning(state.turn) : false,
+    running: state ? liveView(state.turn).running : false,
     partials: [...(live?.partials.values() ?? [])],
     pendingMessageIds: state ? liveView(state.turn).pendingMessageIds : [],
     permissionRequests: permissionRequestsOf(live),

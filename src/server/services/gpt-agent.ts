@@ -13,14 +13,8 @@ import {
 } from '@/lib/gpt-agent';
 import { GPT_AGENT_MODELS } from '@/lib/llm-proxy';
 import { createLogger, toError } from '@/lib/logger';
-import { processSingleton } from '@/lib/process-singleton';
-import {
-  CLAUDE_BIN_ENV,
-  childScopeUnitName,
-  SESSION_SCOPE_ENV,
-  SESSIONS_SLICE,
-  SESSIONS_SLICE_ENV,
-} from '@/lib/session-scope';
+import { abortRegistry } from '@/lib/abort-registry';
+import { childScopeEnv, childScopeUnitName, type SessionScopeContext } from '@/lib/session-scope';
 import { loadGlobalSettings } from './global-settings';
 import { sessionScopeNonce, stopScope } from './session-cgroup';
 
@@ -34,7 +28,7 @@ export interface GptAgentContext {
   /** The session CLI's env before scope wiring. */
   env: Record<string, string | undefined>;
   /** How the session's CLI is scoped, so a run gets a child scope; null when unscoped. */
-  scope: { launcherPath: string; claudeBin: string; sessionScope: string } | null;
+  scope: SessionScopeContext | null;
 }
 
 type QueryFactory = (params: { prompt: string; options: Options }) => Query;
@@ -49,18 +43,15 @@ export function _setGptQueryFactory(factory: QueryFactory | null): void {
  * Runs in flight per session: a restart waits for them, and teardown aborts them
  * (the child scope would kill them, but a session can run unscoped).
  */
-const activeRuns = processSingleton(
-  'gpt-agent.activeRuns',
-  () => new Map<string, Set<AbortController>>()
-);
+const activeRuns = abortRegistry('gpt-agent.activeRuns');
 
 export function hasActiveGptRuns(sessionId: string): boolean {
-  return (activeRuns.get(sessionId)?.size ?? 0) > 0;
+  return activeRuns.has(sessionId);
 }
 
 /** Abort a session's runs, e.g. because its query is going away. */
 export function abortGptRuns(sessionId: string): void {
-  for (const controller of activeRuns.get(sessionId) ?? []) controller.abort();
+  activeRuns.abortAll(sessionId);
 }
 
 /**
@@ -76,7 +67,8 @@ export async function runGptAgent(
 ): Promise<GptAgentOutcome> {
   if (!env.LLM_PROXY_URL) throw new Error('No LLM proxy is configured');
   const model = GPT_AGENT_MODELS[tier];
-  const abortController = new AbortController();
+  const run = activeRuns.start(ctx.sessionId);
+  const abortController = run.controller;
   const abort = () => abortController.abort();
   signal?.addEventListener('abort', abort, { once: true });
 
@@ -85,17 +77,11 @@ export async function runGptAgent(
     ...ctx.scope,
     unit: childScopeUnitName(ctx.scope.sessionScope, sessionScopeNonce()),
   };
-  if (scope) {
-    runEnv[SESSION_SCOPE_ENV] = scope.unit;
-    runEnv[CLAUDE_BIN_ENV] = scope.claudeBin;
-    runEnv[SESSIONS_SLICE_ENV] = SESSIONS_SLICE;
-  }
+  if (scope) Object.assign(runEnv, childScopeEnv(scope.unit, scope.claudeBin));
 
-  const runs = activeRuns.get(ctx.sessionId) ?? new Set();
-  activeRuns.set(ctx.sessionId, runs.add(abortController));
   log.info('Starting GPT agent', { sessionId: ctx.sessionId, model });
   try {
-    const run = queryFactory({
+    const query = queryFactory({
       prompt,
       options: {
         cwd: ctx.workingDir,
@@ -118,7 +104,7 @@ export async function runGptAgent(
         abortController,
       },
     });
-    for await (const message of run) {
+    for await (const message of query) {
       const outcome = gptAgentOutcome(message);
       if (outcome) return outcome;
     }
@@ -131,8 +117,7 @@ export async function runGptAgent(
     return { text: `GPT agent failed: ${toError(err).message}`, isError: true };
   } finally {
     signal?.removeEventListener('abort', abort);
-    runs.delete(abortController);
-    if (runs.size === 0 && activeRuns.get(ctx.sessionId) === runs) activeRuns.delete(ctx.sessionId);
+    run.end();
     // Anything the run backgrounded dies with it.
     if (scope) void stopScope(scope.unit);
   }

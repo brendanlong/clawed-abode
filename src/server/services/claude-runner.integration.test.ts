@@ -105,12 +105,18 @@ vi.mock('./session-cgroup', () => ({
 
 // The real runner spawns bash under the (fake) launcher; its own integration test covers that.
 const mockRunShellCommand = vi.hoisted(() =>
-  vi.fn(async (_sessionId: string, _ctx: unknown, command: string) => ({
-    command,
-    stdout: 'ran\n',
-    stderr: '',
-    exitCode: 0,
-  }))
+  vi.fn(
+    async (
+      _sessionId: string,
+      _ctx: unknown,
+      command: string
+    ): Promise<ShellCommandResult | null> => ({
+      command,
+      stdout: 'ran\n',
+      stderr: '',
+      exitCode: 0,
+    })
+  )
 );
 vi.mock('./shell-command', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./shell-command')>()),
@@ -122,7 +128,7 @@ import { resetEnvCache } from '@/lib/env';
 import { resetBaseEnvCache } from './agent-env';
 import { sessionScopeUnitName } from '@/lib/session-scope';
 import { partialMessageId } from '@/lib/message-cache';
-import { parseShellCommandPrompt } from '@/lib/shell-command';
+import { parseShellCommandPrompt, type ShellCommandResult } from '@/lib/shell-command';
 import type { PartialAssistantMessage } from './stream-accumulator';
 
 // Imported dynamically in beforeAll (after setupTestDb sets DATABASE_URL), since
@@ -467,6 +473,25 @@ describe('claude-runner persistent streaming loop', () => {
     });
     const [persisted] = await messagesFor(sessionId);
     expect(JSON.parse(persisted.content)).toMatchObject({ type: 'user', content: sent });
+
+    stopSession(sessionId);
+  });
+
+  it('shows the session running during a ! command, and sends nothing if it was stopped', async () => {
+    const fake = makeFakeQuery();
+    _setQueryFactory(fake.factory);
+    const sessionId = await createRunningSession();
+    let finish: (result: null) => void = () => {};
+    mockRunShellCommand.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+
+    const send = sendUserMessage(sessionId, '!sleep 100');
+    await waitFor(() => getLiveSessionState(sessionId).running);
+    finish(null);
+
+    await expect(send).rejects.toThrow(/stopped/);
+    expect(getLiveSessionState(sessionId).running).toBe(false);
+    expect(fake.inputs).toHaveLength(0);
+    expect(await messagesFor(sessionId)).toHaveLength(0);
 
     stopSession(sessionId);
   });

@@ -2,12 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { mkdtemp, rm } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import {
-  abortShellCommands,
-  hasActiveShellCommands,
-  runShellCommand,
-  type ShellContext,
-} from './shell-command';
+import { abortShellCommands, runShellCommand, type ShellContext } from './shell-command';
 
 vi.mock('@/lib/logger', async () => (await import('@/test/mock-logger')).mockLoggerModule());
 
@@ -36,28 +31,37 @@ describe('runShellCommand', () => {
 
   it('reports stderr and a non-zero exit code', async () => {
     const result = await runShellCommand('s1', ctx, 'echo oops >&2; exit 3');
-    expect(result.stderr).toBe('oops\n');
-    expect(result.exitCode).toBe(3);
+    expect(result?.stderr).toBe('oops\n');
+    expect(result?.exitCode).toBe(3);
   });
 
   it('does not leak the server environment', async () => {
     process.env.SHELL_COMMAND_TEST_SECRET = 'x';
     try {
       const result = await runShellCommand('s1', ctx, 'echo "[$SHELL_COMMAND_TEST_SECRET]"');
-      expect(result.stdout).toBe('[]\n');
+      expect(result?.stdout).toBe('[]\n');
     } finally {
       delete process.env.SHELL_COMMAND_TEST_SECRET;
     }
   });
 
-  it('kills the whole command when aborted', async () => {
+  it('resolves to null and kills the whole command when aborted', async () => {
     const run = runShellCommand('s2', ctx, 'sleep 30 | cat');
-    expect(hasActiveShellCommands('s2')).toBe(true);
-    expect(abortShellCommands('s2')).toBe(true);
-    const result = await run;
-    expect(result.exitCode).not.toBe(0);
-    expect(result.stderr).toContain('[interrupted]');
-    expect(hasActiveShellCommands('s2')).toBe(false);
-    expect(abortShellCommands('s2')).toBe(false);
+    // Let it start.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    abortShellCommands('s2');
+    expect(await run).toBeNull();
+  });
+
+  it('finishes when the command exits, killing what it left in the background', async () => {
+    const started = Date.now();
+    const result = await runShellCommand('s3', ctx, 'sleep 30 & echo started');
+    expect(result?.stdout).toBe('started\n');
+    expect(Date.now() - started).toBeLessThan(5000);
+  });
+
+  it('keeps the command out of the process arguments', async () => {
+    const result = await runShellCommand('s1', ctx, 'cat /proc/$$/cmdline | tr "\\0" " "');
+    expect(result?.stdout).not.toContain('/proc/');
   });
 });
