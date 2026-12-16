@@ -330,3 +330,20 @@ describe('diffLiveView', () => {
     expect(step([], tornDown)).toEqual({});
   });
 });
+
+describe('shell commands', () => {
+  const started: LiveEvent = { type: 'shell_command_started' };
+  const finished: LiveEvent = { type: 'shell_command_finished' };
+
+  it('shows running while a command runs, without counting as agent work', () => {
+    const { state, view } = fold([started]);
+    expect(view.running).toBe(true);
+    expect(isRunning(state)).toBe(false);
+    expect(fold([started, finished]).view.running).toBe(false);
+  });
+
+  it('stays running through teardown until the killed command reports its end', () => {
+    expect(fold([started, tornDown]).view.running).toBe(true);
+    expect(fold([started, tornDown, finished]).view.running).toBe(false);
+  });
+});

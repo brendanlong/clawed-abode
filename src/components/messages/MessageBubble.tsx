@@ -10,10 +10,12 @@ import { RefusalFallbackDisplay } from './RefusalFallbackDisplay';
 import { InjectedMessageDisplay } from './InjectedMessageDisplay';
 import { TaskNotificationDisplay } from './TaskNotificationDisplay';
 import { MainMessageBubble } from './MainMessageBubble';
+import { ShellCommandDisplay } from './ShellCommandDisplay';
 import { MessageTimestamp } from './MessageTimestamp';
 import { isRecognizedMessage, messageBubblePropsEqual } from './messageHelpers';
 import { isTranscriptRow } from '@/lib/transcript-display';
 import { isPartialMessageId } from '@/lib/message-cache';
+import { parseShellCommandPrompt } from '@/lib/shell-command';
 import type { MessageBubbleProps, MessageContent } from './types';
 
 /**
@@ -87,6 +89,19 @@ export const MessageBubble = memo(function MessageBubble({
         <TaskNotificationDisplay content={content} />
       </div>
     );
+  }
+
+  if (category === 'shellCommand' && typeof content.content === 'string') {
+    const result = parseShellCommandPrompt(content.content);
+    if (result) {
+      return (
+        <ShellCommandDisplay
+          result={result}
+          rawText={content.content}
+          createdAt={message.createdAt}
+        />
+      );
+    }
   }
 
   if (category === 'userInterrupt') {

@@ -78,6 +78,8 @@ import {
 } from './session-commands';
 import { resolveAgentName } from './agent-name';
 import { abortGptRuns, hasActiveGptRuns } from './gpt-agent';
+import { abortShellCommands, runShellCommand } from './shell-command';
+import { formatShellCommandPrompt } from '@/lib/shell-command';
 import { requestAttention } from './session-attention';
 import {
   answerUserInput,
@@ -216,6 +218,7 @@ async function releaseQuery(sessionId: string, state: SessionState, reason: stri
   if (!live) return;
   state.live = null;
   abortGptRuns(sessionId);
+  abortShellCommands(sessionId);
   rejectAllUserInput(sessionId, live, reason);
   if (!live.sessionScope) return;
   await stopSessionScope(live.sessionScope);
@@ -428,7 +431,7 @@ async function establishSessionQuery(
   // The SDK only calls these once the query below exists, so `live` is set by then.
   let live: LiveQuery | null = null;
   const toolSanitizations: LiveQuery['toolSanitizations'] = new Map();
-  const { options, sessionScope, builtinMcpServer } = await buildSdkOptions({
+  const { options, sessionScope, builtinMcpServer, shell } = await buildSdkOptions({
     sessionId,
     // Best-effort: without it the CLI derives its own (unstable) name.
     agentName: await resolveAgentName(sessionId).catch((err) => {
@@ -478,6 +481,7 @@ async function establishSessionQuery(
     // A fresh CLI holds none.
     appliedDenyRules: [],
     builtinMcpServer,
+    shell,
     claudeSessionId: null,
     pendingInputs: new Map(),
     pendingAttention: null,
@@ -622,7 +626,8 @@ async function applyLiveSettingsNow(sessionId: string, state: SessionState): Pro
     if (
       !isRunning(state.turn) &&
       state.turn.status.backgroundTasks.size === 0 &&
-      !hasActiveGptRuns(sessionId)
+      !hasActiveGptRuns(sessionId) &&
+      state.turn.shellCommands === 0
     ) {
       log.info('Restarting query for a settings change', {
         sessionId,
@@ -747,6 +752,38 @@ export async function sendUserMessage(
   pushPreparedPrompt(sessionId, state, pushable);
 }
 
+/**
+ * Run a user's `!` command, then send the command and its output to the agent as
+ * the user's prompt, so both see it and the agent responds (the CLI's default).
+ * While it runs the session shows as running, so Stop can kill it. A killed
+ * command sends nothing: the user stopped it, and its query may be gone.
+ *
+ * A session paused for a rate limit can still run one if its query is up (the
+ * output is queued like any prompt), but a paused session's query is never
+ * established just for this (doc/rate-limit-pause.md).
+ */
+export async function runUserShellCommand(sessionId: string, command: string): Promise<void> {
+  const hold = await resolveSessionHold(sessionId);
+  const state = hold ? sessions.get(sessionId) : await ensureSessionQuery(sessionId);
+  if (!state?.live) {
+    throw new Error(
+      hold
+        ? 'Shell commands need the session to be running; it is paused for a usage limit'
+        : 'Session query is not available'
+    );
+  }
+  await bumpSessionActivity(sessionId);
+  dispatch(sessionId, state, { type: 'shell_command_started' });
+  let result;
+  try {
+    result = await runShellCommand(sessionId, state.live.shell, command);
+  } finally {
+    dispatch(sessionId, state, { type: 'shell_command_finished' });
+  }
+  if (!result) throw new Error('The shell command was stopped');
+  await sendUserMessage(sessionId, formatShellCommandPrompt(result), [], { userInitiated: false });
+}
+
 function hasLiveQuery(sessionId: string): boolean {
   return !shutdown.started && !!sessions.get(sessionId)?.live;
 }
@@ -850,7 +887,7 @@ export function getLiveSessionState(sessionId: string): RunnerLiveState {
   const state = sessions.get(sessionId);
   const live = state?.live ?? null;
   return {
-    running: state ? isRunning(state.turn) : false,
+    running: state ? liveView(state.turn).running : false,
     partials: [...(live?.partials.values() ?? [])],
     pendingMessageIds: state ? liveView(state.turn).pendingMessageIds : [],
     permissionRequests: permissionRequestsOf(live),
@@ -926,6 +963,7 @@ export interface InterruptResult {
  * timer.
  */
 export async function interruptClaude(sessionId: string): Promise<InterruptResult> {
+  abortShellCommands(sessionId);
   const recalledFromQueue = await withdrawQueuedWork(sessionId);
 
   const state = sessions.get(sessionId);

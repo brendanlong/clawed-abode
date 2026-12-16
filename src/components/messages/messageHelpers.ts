@@ -20,6 +20,7 @@ import { isPlanFile, reconstructPlansByToolUseId, type PlanEvent } from './plan-
 import { summarizeToolResult, toolResultSummarySchema, toolResultText } from '@/lib/tool-result';
 import { memoizeByObject } from '@/lib/memoize-by-object';
 import { parseSanitizationInfo } from '@/lib/sanitization';
+import { parseShellCommandPrompt } from '@/lib/shell-command';
 
 /**
  * Strip XML wrapper tags from Claude Code local command output.
@@ -34,6 +35,7 @@ export type MessageCategory =
   | 'assistant'
   | 'user'
   | 'userInterrupt'
+  | 'shellCommand'
   | 'injectedMessage'
   | 'taskNotification'
   | 'systemError'
@@ -273,6 +275,9 @@ export function isRecognizedMessage(type: string, content: MessageContent): Reco
       return { recognized: true, category: 'injectedMessage' };
     if (isTaskNotificationOrigin(content.origin))
       return { recognized: true, category: 'taskNotification' };
+    if (typeof content.content === 'string' && parseShellCommandPrompt(content.content)) {
+      return { recognized: true, category: 'shellCommand' };
+    }
     // Prompts carry text blocks, a string message.content (e.g. /context command
     // output), or a simple content string.
     const inner = content.message?.content;

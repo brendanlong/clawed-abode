@@ -10,6 +10,7 @@ import type { SanitizationInfo } from '@/lib/sanitization';
 import type { UserInputRequest } from './sdk-options';
 import type { MergedSessionSettings } from './settings-merger';
 import type { ParsedMessage } from './message-store';
+import type { ShellContext } from './shell-command';
 
 /**
  * A tool call waiting for the user: the `canUseTool` callback parks a promise
@@ -49,6 +50,7 @@ export interface LiveQuery {
   appliedDenyRules: string[] | null;
   /** The built-in MCP server bound at establishment (see `SdkOptionsResult`). */
   builtinMcpServer: McpSdkServerConfigWithInstance | null;
+  shell: ShellContext;
   /**
    * Claude Code conversation last persisted to `Session.claudeSessionId` by this
    * query (null until its first init), so only changes are written.

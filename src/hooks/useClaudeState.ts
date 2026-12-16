@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { trpc } from '@/lib/trpc';
 import { taskHasEndState } from '@/lib/session-status';
+import { parseShellCommand } from '@/lib/shell-command';
 import { useSessionStreamState } from '@/hooks/useSessionStream';
 
 /**
@@ -14,6 +15,7 @@ export function useClaudeState(sessionId: string) {
   // Callbacks depend on the stable mutate functions, not the mutation result
   // objects (a new identity every render).
   const { mutateAsync: sendAsync } = trpc.claude.send.useMutation();
+  const { mutateAsync: runShellCommandAsync } = trpc.claude.runShellCommand.useMutation();
   const { mutateAsync: interruptAsync, isPending: isInterrupting } =
     trpc.claude.interrupt.useMutation();
   const { mutate: answerMutate } = trpc.claude.answerQuestion.useMutation();
@@ -23,12 +25,15 @@ export function useClaudeState(sessionId: string) {
 
   // Returns a promise that rejects if the send fails (e.g. a network blip, or the
   // session no longer running), so the composer can restore the just-typed text
-  // instead of losing it to the optimistic clear.
+  // instead of losing it to the optimistic clear. A `!` prompt with no
+  // attachments runs as a shell command instead, as in the CLI.
   const send = useCallback(
     (prompt: string, attachments: string[] | undefined, listening: boolean) => {
+      const command = attachments?.length ? null : parseShellCommand(prompt);
+      if (command !== null) return runShellCommandAsync({ sessionId, command });
       return sendAsync({ sessionId, prompt, attachments, listening });
     },
-    [sessionId, sendAsync]
+    [sessionId, sendAsync, runShellCommandAsync]
   );
 
   // Stop the current turn. Resolves with any prompts the server pulled back

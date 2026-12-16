@@ -115,6 +115,18 @@ describe('isOwnPromptMessage', () => {
 });
 
 describe('isRecognizedMessage', () => {
+  it('recognizes a user shell command prompt', () => {
+    const content = {
+      type: 'user',
+      content:
+        '<bash-input>ls</bash-input>\n<bash-stdout>a\n</bash-stdout><bash-stderr></bash-stderr>',
+    };
+    expect(isRecognizedMessage('user', content)).toEqual({
+      recognized: true,
+      category: 'shellCommand',
+    });
+  });
+
   it('recognizes assistant messages with valid content array', () => {
     const content: MessageContent = {
       message: { content: [{ type: 'text', text: 'hello' }] },
