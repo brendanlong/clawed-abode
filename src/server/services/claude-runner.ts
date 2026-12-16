@@ -79,7 +79,7 @@ import {
 import { resolveAgentName } from './agent-name';
 import { abortGptRuns, hasActiveGptRuns } from './gpt-agent';
 import { abortShellCommands, runShellCommand } from './shell-command';
-import { formatShellCommandPrompt, parseShellCommand } from '@/lib/shell-command';
+import { formatShellCommandPrompt } from '@/lib/shell-command';
 import { requestAttention } from './session-attention';
 import {
   answerUserInput,
@@ -714,9 +714,6 @@ export async function sendUserMessage(
   attachments: string[] = [],
   { userInitiated = true, listening = false } = {}
 ): Promise<void> {
-  const command = userInitiated && attachments.length === 0 ? parseShellCommand(prompt) : null;
-  if (command !== null) return sendShellCommand(sessionId, command);
-
   const hold = await resolveSessionHold(sessionId);
   const state = hold ? null : await ensureSessionQuery(sessionId);
   if (state) {
@@ -765,7 +762,7 @@ export async function sendUserMessage(
  * output is queued like any prompt), but a paused session's query is never
  * established just for this (doc/rate-limit-pause.md).
  */
-async function sendShellCommand(sessionId: string, command: string): Promise<void> {
+export async function runUserShellCommand(sessionId: string, command: string): Promise<void> {
   const hold = await resolveSessionHold(sessionId);
   const state = hold ? sessions.get(sessionId) : await ensureSessionQuery(sessionId);
   if (!state?.live) {

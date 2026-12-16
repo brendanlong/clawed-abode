@@ -5,6 +5,7 @@ import { INLINE_TOOL_RESULT_MAX_CHARS, summarizeToolResult } from '@/lib/tool-re
 
 // Mock the runner's live-query entry points (no real SDK)
 const mockSendUserMessage = vi.hoisted(() => vi.fn());
+const mockRunUserShellCommand = vi.hoisted(() => vi.fn());
 const mockInterruptClaude = vi.hoisted(() => vi.fn());
 const mockIsClaudeRunning = vi.hoisted(() => vi.fn());
 const mockMarkLastMessageAsInterrupted = vi.hoisted(() => vi.fn());
@@ -14,6 +15,7 @@ vi.mock('../services/claude-runner', async (importOriginal) => {
   return {
     ...actual,
     sendUserMessage: mockSendUserMessage,
+    runUserShellCommand: mockRunUserShellCommand,
     interruptClaude: mockInterruptClaude,
     isClaudeRunning: mockIsClaudeRunning,
   };
@@ -195,6 +197,30 @@ describe('claudeRouter integration', () => {
       const caller = createCaller('auth-session-id');
       await caller.claude.send({ sessionId: session.id, prompt: 'hi', listening: true });
       expect(mockSendUserMessage).toHaveBeenCalledWith(session.id, 'hi', [], { listening: true });
+    });
+  });
+
+  describe('runShellCommand', () => {
+    it('runs the trimmed command for a running session', async () => {
+      const session = await createTestSession({ name: 'Shell Session' });
+      mockRunUserShellCommand.mockResolvedValue(undefined);
+
+      await createCaller('auth-session-id').claude.runShellCommand({
+        sessionId: session.id,
+        command: '  ls -la \n',
+      });
+      expect(mockRunUserShellCommand).toHaveBeenCalledWith(session.id, 'ls -la');
+    });
+
+    it('rejects an empty command', async () => {
+      const session = await createTestSession({ name: 'Shell Session' });
+      await expect(
+        createCaller('auth-session-id').claude.runShellCommand({
+          sessionId: session.id,
+          command: '   ',
+        })
+      ).rejects.toThrow();
+      expect(mockRunUserShellCommand).not.toHaveBeenCalled();
     });
   });
 

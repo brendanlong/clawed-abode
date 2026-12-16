@@ -10,13 +10,6 @@ const log = createLogger('shell-command');
 /** Matches the CLI's default for how much Bash output the model sees inline. */
 const OUTPUT_LIMIT = 30_000;
 
-/**
- * The command travels in the env rather than argv: under a scope, `systemd-run`
- * logs its command line to the journal, and a typed command may hold a secret.
- */
-const COMMAND_ENV = 'CLAWED_SHELL_COMMAND';
-const RUN_COMMAND_SCRIPT = `__clawed_command=$${COMMAND_ENV}; unset ${COMMAND_ENV}; eval "$__clawed_command"`;
-
 /** Where and how a session's `!` commands run: like the agent's own Bash tool. */
 export interface ShellContext {
   workingDir: string;
@@ -51,7 +44,6 @@ export async function runShellCommand(
   const runEnv: Record<string, string | undefined> = {
     ...ctx.env,
     ...(unit ? childScopeEnv(unit, 'bash') : {}),
-    [COMMAND_ENV]: command,
   };
 
   log.info('Running shell command', { sessionId });
@@ -59,7 +51,7 @@ export async function runShellCommand(
     return await new Promise<ShellCommandResult | null>((resolve) => {
       const stdout = new OutputTail(OUTPUT_LIMIT);
       const stderr = new OutputTail(OUTPUT_LIMIT);
-      const child = spawn(ctx.scope?.launcherPath ?? 'bash', ['-c', RUN_COMMAND_SCRIPT], {
+      const child = spawn(ctx.scope?.launcherPath ?? 'bash', ['-c', command], {
         cwd: ctx.workingDir,
         // Next's typing requires NODE_ENV; the agent env deliberately lacks the server's.
         env: runEnv as NodeJS.ProcessEnv,

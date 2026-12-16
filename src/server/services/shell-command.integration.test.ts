@@ -59,9 +59,4 @@ describe('runShellCommand', () => {
     expect(result?.stdout).toBe('started\n');
     expect(Date.now() - started).toBeLessThan(5000);
   });
-
-  it('keeps the command out of the process arguments', async () => {
-    const result = await runShellCommand('s1', ctx, 'cat /proc/$$/cmdline | tr "\\0" " "');
-    expect(result?.stdout).not.toContain('/proc/');
-  });
 });

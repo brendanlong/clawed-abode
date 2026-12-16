@@ -134,6 +134,7 @@ import type { PartialAssistantMessage } from './stream-accumulator';
 // Imported dynamically in beforeAll (after setupTestDb sets DATABASE_URL), since
 // claude-runner pulls in @/lib/prisma at module load.
 let sendUserMessage: typeof import('./claude-runner').sendUserMessage;
+let runUserShellCommand: typeof import('./claude-runner').runUserShellCommand;
 let getLiveSessionState: typeof import('./claude-runner').getLiveSessionState;
 let interruptClaude: typeof import('./claude-runner').interruptClaude;
 let stopSession: typeof import('./claude-runner').stopSession;
@@ -390,6 +391,7 @@ describe('claude-runner persistent streaming loop', () => {
     await setupTestDb();
     const mod = await import('./claude-runner');
     sendUserMessage = mod.sendUserMessage;
+    runUserShellCommand = mod.runUserShellCommand;
     getLiveSessionState = mod.getLiveSessionState;
     interruptClaude = mod.interruptClaude;
     stopSession = mod.stopSession;
@@ -451,12 +453,12 @@ describe('claude-runner persistent streaming loop', () => {
     stopSession(sessionId);
   });
 
-  it('runs a ! prompt as a shell command and sends its output to the agent', async () => {
+  it('runs a shell command and sends its output to the agent', async () => {
     const fake = makeFakeQuery();
     _setQueryFactory(fake.factory);
     const sessionId = await createRunningSession();
 
-    await sendUserMessage(sessionId, '!make build', [], { listening: true });
+    await runUserShellCommand(sessionId, 'make build');
     await fake.deliver();
 
     expect(mockRunShellCommand).toHaveBeenCalledWith(
@@ -477,14 +479,14 @@ describe('claude-runner persistent streaming loop', () => {
     stopSession(sessionId);
   });
 
-  it('shows the session running during a ! command, and sends nothing if it was stopped', async () => {
+  it('shows the session running during a shell command, and sends nothing if it was stopped', async () => {
     const fake = makeFakeQuery();
     _setQueryFactory(fake.factory);
     const sessionId = await createRunningSession();
     let finish: (result: null) => void = () => {};
     mockRunShellCommand.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
 
-    const send = sendUserMessage(sessionId, '!sleep 100');
+    const send = runUserShellCommand(sessionId, 'sleep 100');
     await waitFor(() => getLiveSessionState(sessionId).running);
     finish(null);
 
@@ -496,12 +498,12 @@ describe('claude-runner persistent streaming loop', () => {
     stopSession(sessionId);
   });
 
-  it('never runs an app-originated message as a shell command', async () => {
+  it('sends a prompt starting with ! as plain text', async () => {
     const fake = makeFakeQuery();
     _setQueryFactory(fake.factory);
     const sessionId = await createRunningSession();
 
-    await sendUserMessage(sessionId, '!not a command', [], { userInitiated: false });
+    await sendUserMessage(sessionId, '!not a command');
     await fake.deliver();
 
     expect(mockRunShellCommand).not.toHaveBeenCalled();

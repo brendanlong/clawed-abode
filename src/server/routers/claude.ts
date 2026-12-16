@@ -3,6 +3,7 @@ import { router, protectedProcedure, sessionProcedure, runningSessionProcedure }
 import { TRPCError } from '@trpc/server';
 import {
   sendUserMessage,
+  runUserShellCommand,
   interruptClaude,
   isClaudeRunning,
   submitLiveToolResponse,
@@ -87,6 +88,13 @@ export const claudeRouter = router({
       listening: input.listening ?? false,
     });
   }),
+
+  /** A `!` command typed into the composer (see doc/claude-sessions.md). */
+  runShellCommand: runningSessionProcedure
+    .input(z.object({ command: z.string().trim().min(1).max(PROMPT_MAX_LENGTH) }))
+    .mutation(async ({ input }) => {
+      await runUserShellCommand(input.sessionId, input.command);
+    }),
 
   answerQuestion: runningSessionProcedure
     .input(z.object({ toolUseId: z.string().min(1), answers: z.record(z.string(), z.string()) }))
