@@ -23,12 +23,15 @@ describe('generateIssuePrompt', () => {
     expect(prompt).toContain('### Description\n\nSomething is broken');
   });
 
-  it('asks the agent to commit and push', () => {
+  it('says it is a GitHub issue from the repo', () => {
     const prompt = generateIssuePrompt(issue, 'owner/repo');
-    expect(prompt.startsWith('Please fix the following GitHub issue and commit and push')).toBe(
-      true
-    );
-    expect(prompt.endsWith('4. Push the changes to the remote repository')).toBe(true);
+    expect(prompt).toContain('GitHub issue');
+    expect(prompt).toContain('owner/repo');
+  });
+
+  it('leaves process to the system prompt instead of prescribing steps', () => {
+    const prompt = generateIssuePrompt(issue, 'owner/repo');
+    expect(prompt).not.toMatch(/commit|push|pull request/i);
   });
 
   it('omits the labels line when the issue has none', () => {
