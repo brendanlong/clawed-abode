@@ -5,7 +5,7 @@ export function generateIssuePrompt(issue: Issue, repoFullName: string): string 
   const issueUrl = `https://github.com/${repoFullName}/issues/${issue.number}`;
   const labels = issue.labels.map((l) => l.name).join(', ');
 
-  let prompt = `Work on this GitHub issue from ${repoFullName}:\n\n`;
+  let prompt = `Resolve this GitHub issue from ${repoFullName}:\n\n`;
   prompt += `## Issue #${issue.number}: ${issue.title}\n`;
   prompt += `URL: ${issueUrl}\n`;
   if (labels) {

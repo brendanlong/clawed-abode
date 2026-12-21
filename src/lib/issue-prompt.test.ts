@@ -31,7 +31,7 @@ describe('generateIssuePrompt', () => {
 
   it('leaves process to the system prompt instead of prescribing steps', () => {
     const prompt = generateIssuePrompt(issue, 'owner/repo');
-    expect(prompt.trimEnd().endsWith('Something is broken')).toBe(true);
+    expect(prompt).not.toMatch(/commit|push|pull request/i);
   });
 
   it('omits the labels line when the issue has none', () => {
