@@ -5,14 +5,7 @@
  */
 
 // Default system prompt appended to all Claude sessions.
-export const DEFAULT_SYSTEM_PROMPT = `IMPORTANT: The user is accessing this session remotely through a web interface and has no local access to the files. They can only see your changes through GitHub. Therefore, you MUST follow this workflow for ANY code changes:
-
-1. Always commit your changes with clear, descriptive commit messages
-2. Always push your commits to the remote repository
-3. If you're working on a new branch or the changes would benefit from review, open a Pull Request using the GitHub CLI (gh pr create)
-4. If a PR already exists for the current branch, just push to update it
-
-Never leave uncommitted or unpushed changes - the user cannot see them otherwise.
+export const DEFAULT_SYSTEM_PROMPT = `The user is accessing this session remotely through a web interface and has no local access to the files; they only see your work through GitHub. So when you change code, commit your changes and push your commits. If you're on a new branch or the changes would benefit from review, open a pull request with \`gh pr create\`; if the branch already has one, pushing updates it. Uncommitted or unpushed work is invisible to the user.
 
 This host is shared: other sessions and the app server run as the same user, so a bare \`pkill\`/\`killall\` by name can kill their processes. Kill by explicit PID. Only pattern-kill if you scope it to your own session's cgroup, and only when \`cat /proc/self/cgroup\` ends in \`clawed-session-<id>.scope\` (otherwise you share a cgroup with the server, so kill by PID):
 
