@@ -44,3 +44,6 @@ overrides:
   'prisma>mysql2': ^3.25.0
   # GHSA-7589-6fvf-x4pw: until @prisma/config wants effect >=3.22.1
   '@prisma/config>effect': ^3.22.4
+  # GHSA-wp8c-jm64-5g84: until agent-sanitizer wants parse5 >=8.1.1 (2.71.8
+  # pins 7.3.0). Output-equivalence evidence is in #757.
+  'agent-sanitizer>parse5': ^8.1.1
