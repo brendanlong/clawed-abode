@@ -43,6 +43,7 @@ model Session {
   messageSequence     Int       @default(0) // Monotonic counter for atomic message sequence assignment (next sequence to assign)
   sessionScope        String? // systemd user scope unit this session's CLI runs in; recorded so a crash-restart can reap the exact orphaned scope (null when not scoped / after clean teardown)
   claudeModel         String? // If set, overrides the repo/global/env Claude model for this session only (highest precedence)
+  effortLevel         String? // If set, overrides the global effort level for this session (src/lib/effort.ts)
   claudeSessionId     String? // The Claude Code conversation to resume, recorded from each system/init (the CLI starts a new one on /clear). null = no conversation started yet, so the next query starts fresh
   agentName           String? // CLAUDE_CODE_SESSION_NAME: set once, so other sessions can address this one across restarts
   sessionToolsEnabled Boolean   @default(false) // Give this session's agent the tools to create, read, and stop other sessions (needs the global built-in tools switch)
@@ -361,6 +362,7 @@ model GlobalSettings {
   systemPromptOverrideEnabled Boolean  @default(false) // Whether to use the override
   systemPromptAppend          String? // Additional content appended after default/override prompt
   claudeModel                 String? // If set, overrides CLAUDE_MODEL env var
+  effortLevel                 String? // Effort level for every session (src/lib/effort.ts); null uses the model's default
   advisorModel                String? // Model for the server-side advisor tool. Null (the default) disables the advisor tool.
   claudeApiKey                String? // If set (encrypted), overrides CLAUDE_CODE_OAUTH_TOKEN env var
   ttsSpeed                    Float? // TTS playback speed (0.25-4.0, default 1.0)

@@ -55,6 +55,7 @@ const settings = (overrides: Partial<MergedSessionSettings> = {}): MergedSession
   envVars: [],
   mcpServers: [],
   claudeModel: undefined,
+  effortLevel: null,
   advisorModel: null,
   claudeApiKey: undefined,
   settingSources: ['project'],

@@ -59,6 +59,7 @@ const baseSettings = {
   envVars: [],
   mcpServers: [],
   claudeModel: undefined as string | undefined,
+  effortLevel: null as AppEffortLevel | null,
   advisorModel: null as string | null,
   claudeApiKey: undefined,
   settingSources: ['project'] as ('user' | 'project' | 'local')[],
@@ -130,6 +131,7 @@ import { sessionScopeUnitName } from '@/lib/session-scope';
 import { partialMessageId } from '@/lib/message-cache';
 import { parseShellCommandPrompt, type ShellCommandResult } from '@/lib/shell-command';
 import type { PartialAssistantMessage } from './stream-accumulator';
+import type { AppEffortLevel } from '@/lib/effort';
 
 // Imported dynamically in beforeAll (after setupTestDb sets DATABASE_URL), since
 // claude-runner pulls in @/lib/prisma at module load.
@@ -2155,6 +2157,50 @@ describe('claude-runner persistent streaming loop', () => {
 
     fake.emit(result());
     await waitFor(() => !isClaudeRunning(sessionId));
+    stopSession(sessionId);
+  });
+
+  it('sets the effort before the first prompt and applies changes live on the next send', async () => {
+    const fake = makeFakeQuery();
+    _setQueryFactory(fake.factory);
+    mockLoadSettings.mockResolvedValue({ ...baseSettings, effortLevel: 'high' });
+    const sessionId = await createRunningSession();
+
+    await sendUserMessage(sessionId, 'first');
+    await fake.deliver();
+    expect(fake.applyFlagSettings).toHaveBeenCalledWith({ effortLevel: 'high' });
+    expect(fake.flagSettingsAt).toEqual([0]);
+    fake.emit(result());
+    await waitFor(() => !isClaudeRunning(sessionId));
+
+    // Back to the model's default: null clears the CLI's level rather than leaving it.
+    mockLoadSettings.mockResolvedValue({ ...baseSettings, effortLevel: null });
+    await sendUserMessage(sessionId, 'second');
+    await fake.deliver();
+    expect(fake.applyFlagSettings).toHaveBeenLastCalledWith({ effortLevel: null });
+    expect(fake.applyFlagSettings).toHaveBeenCalledTimes(2);
+    fake.emit(result());
+    await waitFor(() => !isClaudeRunning(sessionId));
+
+    // Unchanged settings send nothing.
+    await sendUserMessage(sessionId, 'third');
+    await fake.deliver();
+    expect(fake.applyFlagSettings).toHaveBeenCalledTimes(2);
+    fake.emit(result());
+    await waitFor(() => !isClaudeRunning(sessionId));
+    stopSession(sessionId);
+  });
+
+  it('never sets an effort when none is configured', async () => {
+    const fake = makeFakeQuery();
+    _setQueryFactory(fake.factory);
+    const sessionId = await createRunningSession();
+
+    await sendUserMessage(sessionId, 'first');
+    await fake.deliver();
+    fake.emit(result());
+    await waitFor(() => !isClaudeRunning(sessionId));
+    expect(fake.applyFlagSettings).not.toHaveBeenCalled();
     stopSession(sessionId);
   });
 

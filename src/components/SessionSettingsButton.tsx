@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Settings, Cpu, PauseCircle, Wrench } from 'lucide-react';
+import { Settings, Cpu, Gauge, PauseCircle, Wrench } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
@@ -11,27 +11,30 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { ModelOverrideField } from '@/components/settings/shared/ModelOverrideField';
+import { EffortSelect } from '@/components/settings/shared/EffortSelect';
 import { SessionRateLimitPauseFields } from '@/components/SessionRateLimitPauseFields';
 import { SessionToolsSwitch } from '@/components/SessionToolsSwitch';
 import { Separator } from '@/components/ui/separator';
 import { trpc } from '@/lib/trpc';
 import { fallbackClaudeModel } from '@/lib/claude-model';
+import { globalEffortLabel, nullableEffortLevelSchema } from '@/lib/effort';
 import type { Session } from '@/generated/prisma/client';
 
 /**
  * Per-session gear button in the session header. Opens a panel of overrides that
  * apply to this session alone and take precedence over the repo/global settings:
- * the Claude model (see loadMergedSessionSettings), the rate-limit pause (see
+ * the Claude model and effort (see loadMergedSessionSettings), the rate-limit pause (see
  * resolvePausePolicy), and the session-management tools.
  */
 export function SessionSettingsButton({
   session,
 }: {
-  /** `claudeModel` and the rate-limit pause fields are per-session overrides; null inherits. */
+  /** `claudeModel`, `effortLevel` and the rate-limit pause fields are per-session overrides; null inherits. */
   session: Pick<
     Session,
     | 'id'
     | 'claudeModel'
+    | 'effortLevel'
     | 'rateLimitPauseEnabled'
     | 'rateLimitPauseThreshold'
     | 'sessionToolsEnabled'
@@ -40,6 +43,7 @@ export function SessionSettingsButton({
   const {
     id: sessionId,
     claudeModel,
+    effortLevel,
     rateLimitPauseEnabled,
     rateLimitPauseThreshold,
     sessionToolsEnabled,
@@ -49,6 +53,7 @@ export function SessionSettingsButton({
 
   // The updated row arrives on the session stream.
   const mutation = trpc.sessions.setModel.useMutation();
+  const effortMutation = trpc.sessions.setEffort.useMutation();
   const toolsMutation = trpc.sessions.setSessionTools.useMutation();
 
   const fallbackModel = fallbackClaudeModel(globalSettings);
@@ -92,6 +97,27 @@ export function SessionSettingsButton({
               mutation={mutation}
               setButtonLabel="Set Model"
             />
+
+            <Separator />
+
+            <div className="flex items-center gap-2">
+              <Gauge className="h-4 w-4 text-muted-foreground" />
+              <h3 className="font-medium">Effort</h3>
+            </div>
+
+            <p className="text-sm text-muted-foreground">
+              How hard the agent works on each turn in this session. Applies to the next turn.
+            </p>
+
+            <EffortSelect
+              value={nullableEffortLevelSchema.parse(effortLevel)}
+              inheritLabel={globalEffortLabel(globalSettings?.effortLevel)}
+              onChange={(level) => effortMutation.mutate({ sessionId, effortLevel: level })}
+              disabled={effortMutation.isPending}
+            />
+            {effortMutation.error && (
+              <p className="text-sm text-destructive">{effortMutation.error.message}</p>
+            )}
 
             <Separator />
 

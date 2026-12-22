@@ -19,7 +19,9 @@ import { NO_REPO_SENTINEL } from '@/lib/repo-full-name';
 import { BranchSelector, useBranchList } from '@/components/BranchSelector';
 import { IssueSelector } from '@/components/IssueSelector';
 import { ModelCombobox } from '@/components/settings/shared/ModelCombobox';
-import { Cpu } from 'lucide-react';
+import { EffortSelect } from '@/components/settings/shared/EffortSelect';
+import { globalEffortLabel } from '@/lib/effort';
+import { Cpu, Gauge } from 'lucide-react';
 import type { Issue } from '@/lib/types';
 import { SESSION_NAME_MAX_LENGTH } from '@/lib/types';
 import { generateIssuePrompt } from '@/lib/issue-prompt';
@@ -171,6 +173,19 @@ function NewSessionForm() {
               Overrides the model for this session only. You can change it later from the session
               header.
             </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="effortLevel" className="flex items-center gap-1.5">
+              <Gauge className="h-4 w-4 text-muted-foreground" />
+              Effort (optional)
+            </Label>
+            <EffortSelect
+              id="effortLevel"
+              value={form.effortLevel}
+              inheritLabel={globalEffortLabel(globalSettings?.effortLevel)}
+              onChange={(effortLevel) => dispatch({ type: 'editEffort', effortLevel })}
+            />
           </div>
 
           <SessionToolsSwitch

@@ -9,6 +9,7 @@ import { INITIAL_LIVE_TURN, type LiveTurnState } from '@/lib/live-turn';
 import type { SanitizationInfo } from '@/lib/sanitization';
 import type { UserInputRequest } from './sdk-options';
 import type { MergedSessionSettings } from './settings-merger';
+import type { SessionFlagSettings } from '@/lib/flag-settings';
 import type { ParsedMessage } from './message-store';
 import type { ShellContext } from './shell-command';
 
@@ -46,8 +47,8 @@ export interface LiveQuery {
    * even then.
    */
   loadedMcpServers: MergedSessionSettings['mcpServers'];
-  /** The MCP tool deny rules the CLI holds; null when unknown because applying them failed. */
-  appliedDenyRules: string[] | null;
+  /** What the CLI's flag-settings layer holds; a key is missing when unknown because applying it failed. */
+  appliedFlagSettings: Partial<SessionFlagSettings>;
   /** The built-in MCP server bound at establishment (see `SdkOptionsResult`). */
   builtinMcpServer: McpSdkServerConfigWithInstance | null;
   shell: ShellContext;

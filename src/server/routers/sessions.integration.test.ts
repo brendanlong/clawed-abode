@@ -182,6 +182,15 @@ describe('sessionsRouter integration', () => {
       expect(dbSession!.claudeModel).toBe('sonnet');
     });
 
+    it('should store a per-session effort override only when given', async () => {
+      const caller = createCaller('auth-session-id');
+      const set = await caller.sessions.create({ name: 'Careful', effortLevel: 'xhigh' });
+      const omitted = await caller.sessions.create({ name: 'Default' });
+
+      expect(set.session.effortLevel).toBe('xhigh');
+      expect(omitted.session.effortLevel).toBeNull();
+    });
+
     it('should enable the session-management tools only when asked', async () => {
       const caller = createCaller('auth-session-id');
       const enabled = await caller.sessions.create({ name: 'Boss', sessionToolsEnabled: true });
@@ -858,6 +867,34 @@ describe('sessionsRouter integration', () => {
       await expect(
         caller.sessions.setModel({ sessionId: session.id, claudeModel: 'sonnet' })
       ).rejects.toMatchObject({ code: 'PRECONDITION_FAILED' });
+    });
+  });
+
+  describe('setEffort', () => {
+    it('should set and clear the per-session effort and apply it to the live query', async () => {
+      const session = await createNoRepoSession({ name: 'Effort Session' });
+      mockRefreshSessionSettings.mockClear();
+      const caller = createCaller('auth-session-id');
+      const effortOf = async () =>
+        (await testPrisma.session.findUniqueOrThrow({ where: { id: session.id } })).effortLevel;
+
+      await caller.sessions.setEffort({ sessionId: session.id, effortLevel: 'max' });
+      expect(await effortOf()).toBe('max');
+      expect(mockRefreshSessionSettings).toHaveBeenCalledWith(session.id);
+
+      await caller.sessions.setEffort({ sessionId: session.id, effortLevel: null });
+      expect(await effortOf()).toBeNull();
+    });
+
+    it('should reject an unknown level', async () => {
+      const session = await createNoRepoSession({ name: 'Effort Session' });
+      const caller = createCaller('auth-session-id');
+      await expect(
+        caller.sessions.setEffort({
+          sessionId: session.id,
+          effortLevel: 'extreme' as unknown as 'max',
+        })
+      ).rejects.toThrow();
     });
   });
 

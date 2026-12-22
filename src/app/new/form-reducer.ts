@@ -1,6 +1,7 @@
 import type { Repo } from '@/components/RepoSelector';
 import { SESSION_NAME_MAX_LENGTH, type Issue } from '@/lib/types';
 import type { UploadedAttachment } from '@/lib/attachments';
+import type { AppEffortLevel } from '@/lib/effort';
 
 export interface FormState {
   selectedRepo: Repo | null;
@@ -15,6 +16,8 @@ export interface FormState {
   attachments: UploadedAttachment[];
   /** Per-session model override, or null to use the repo/global/env default. */
   claudeModel: string | null;
+  /** Per-session effort override, or null to use the global default. */
+  effortLevel: AppEffortLevel | null;
   sessionToolsEnabled: boolean;
 }
 
@@ -27,6 +30,7 @@ type FormAction =
   | { type: 'addAttachments'; attachments: UploadedAttachment[] }
   | { type: 'removeAttachment'; storedName: string }
   | { type: 'editModel'; claudeModel: string | null }
+  | { type: 'editEffort'; effortLevel: AppEffortLevel | null }
   | { type: 'setSessionTools'; enabled: boolean };
 
 export const initialFormState: FormState = {
@@ -39,6 +43,7 @@ export const initialFormState: FormState = {
   promptManuallyEdited: false,
   attachments: [],
   claudeModel: null,
+  effortLevel: null,
   sessionToolsEnabled: false,
 };
 
@@ -86,6 +91,8 @@ export function formReducer(state: FormState, action: FormAction): FormState {
       };
     case 'editModel':
       return { ...state, claudeModel: action.claudeModel };
+    case 'editEffort':
+      return { ...state, effortLevel: action.effortLevel };
     case 'setSessionTools':
       return { ...state, sessionToolsEnabled: action.enabled };
   }

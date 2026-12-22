@@ -14,6 +14,7 @@ let crypto: typeof import('@/lib/crypto');
 const NO_REPO_SESSION: SessionSettingsSource = {
   repoFullName: null,
   claudeModel: null,
+  effortLevel: null,
   sessionToolsEnabled: false,
 };
 const APP_ORIGIN = 'https://app.example.ts.net';

@@ -46,6 +46,7 @@ export function buildCreateSessionInput(
     initialAttachments:
       form.attachments.length > 0 ? form.attachments.map((a) => a.storedName) : undefined,
     claudeModel: form.claudeModel?.trim() || undefined,
+    effortLevel: form.effortLevel ?? undefined,
     sessionToolsEnabled: form.sessionToolsEnabled,
   };
 }

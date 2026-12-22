@@ -46,6 +46,7 @@ const sessionRow: Session = {
   messageSequence: 0,
   sessionScope: null,
   claudeModel: null,
+  effortLevel: null,
   claudeSessionId: null,
   agentName: null,
   sessionToolsEnabled: false,

@@ -336,7 +336,7 @@ describe('repoSettings router', () => {
         customSystemPrompt: customPrompt,
       });
 
-      const overrides = { claudeModel: null, sessionToolsEnabled: false };
+      const overrides = { claudeModel: null, effortLevel: null, sessionToolsEnabled: false };
       const noRepo = await loadMergedSessionSettings(randomUUID(), {
         ...overrides,
         repoFullName: null,
