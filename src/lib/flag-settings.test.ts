@@ -7,9 +7,14 @@ const filtered = {
 };
 
 describe('flagSettingsToApply', () => {
-  it('sends nothing to a fresh CLI when the session uses no flag settings', () => {
+  it('sends a fresh CLI its effort even when inheriting, so a settings-file level never applies', () => {
     const desired = sessionFlagSettings({ mcpServers: [], effortLevel: null });
-    expect(flagSettingsToApply(FRESH_CLI_FLAG_SETTINGS, desired)).toBeNull();
+    expect(flagSettingsToApply(FRESH_CLI_FLAG_SETTINGS, desired)).toEqual({ effortLevel: null });
+  });
+
+  it('sends nothing once the CLI holds everything', () => {
+    const desired = sessionFlagSettings({ mcpServers: [], effortLevel: null });
+    expect(flagSettingsToApply(desired, desired)).toBeNull();
   });
 
   it('sends only the keys that changed', () => {

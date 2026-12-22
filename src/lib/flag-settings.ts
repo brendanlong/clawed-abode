@@ -11,10 +11,13 @@ export interface SessionFlagSettings {
   effortLevel: AppEffortLevel | null;
 }
 
-/** What a freshly spawned CLI holds: nothing in the flag layer. */
-export const FRESH_CLI_FLAG_SETTINGS: Readonly<SessionFlagSettings> = Object.freeze({
+/**
+ * What a freshly spawned CLI is known to hold: no deny rules. Its effort is
+ * unknown, since the CLI picks one from settings files that a later null would
+ * reset to the model's default, so the effort is always sent once.
+ */
+export const FRESH_CLI_FLAG_SETTINGS: Readonly<Partial<SessionFlagSettings>> = Object.freeze({
   permissions: { deny: [] },
-  effortLevel: null,
 });
 
 export function sessionFlagSettings(settings: {

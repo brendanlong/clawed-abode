@@ -590,7 +590,7 @@ function restartSessionQuery(sessionId: string, state: SessionState): Promise<Se
 
 /**
  * Apply the settings the SDK supports changing live (permission mode, model, MCP
- * servers) to a running query, so edits take effect on the next turn without a
+ * servers, effort) to a running query, so edits take effect on the next turn without a
  * Stop→Start.
  * Everything else is bound at construction (doc/settings.md), except a model
  * change to or from a proxied model and a change of built-in tools (whose

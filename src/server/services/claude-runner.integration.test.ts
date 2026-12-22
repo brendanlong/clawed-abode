@@ -1381,9 +1381,9 @@ describe('claude-runner persistent streaming loop', () => {
         todo({ allowed: ['list'], hidden: ['delete'] })
       );
 
-      expect(fake.applyFlagSettings).toHaveBeenCalledWith({
-        permissions: { deny: ['mcp__todo__delete'] },
-      });
+      expect(fake.applyFlagSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ permissions: { deny: ['mcp__todo__delete'] } })
+      );
       expect(fake.flagSettingsAt).toEqual([0]);
       expect(await preToolUse('mcp__todo__list')).toEqual({});
       expect(await preToolUse('mcp__todo__delete')).toMatchObject(denied);
@@ -1419,9 +1419,9 @@ describe('claude-runner persistent streaming loop', () => {
       await sendUserMessage(sessionId, 'again');
 
       expect(fake.applyFlagSettings).toHaveBeenCalledTimes(2);
-      expect(fake.applyFlagSettings).toHaveBeenLastCalledWith({
-        permissions: { deny: ['mcp__todo__delete'] },
-      });
+      expect(fake.applyFlagSettings).toHaveBeenLastCalledWith(
+        expect.objectContaining({ permissions: { deny: ['mcp__todo__delete'] } })
+      );
       stopSession(sessionId);
     });
 
@@ -1468,7 +1468,9 @@ describe('claude-runner persistent streaming loop', () => {
     it('enforces a tightened filter even when the live apply fails', async () => {
       const fake = makeFakeQuery();
       const { sessionId, preToolUse } = await startFiltered(fake, todo(undefined));
-      expect(fake.applyFlagSettings).not.toHaveBeenCalled();
+      expect(fake.applyFlagSettings).not.toHaveBeenCalledWith(
+        expect.objectContaining({ permissions: expect.anything() })
+      );
 
       fake.setMcpServers.mockRejectedValueOnce(new Error('reconnect failed'));
       mockLoadSettings.mockResolvedValue({
@@ -2191,7 +2193,7 @@ describe('claude-runner persistent streaming loop', () => {
     stopSession(sessionId);
   });
 
-  it('never sets an effort when none is configured', async () => {
+  it('resets a fresh CLI to the model default effort when none is configured', async () => {
     const fake = makeFakeQuery();
     _setQueryFactory(fake.factory);
     const sessionId = await createRunningSession();
@@ -2200,7 +2202,9 @@ describe('claude-runner persistent streaming loop', () => {
     await fake.deliver();
     fake.emit(result());
     await waitFor(() => !isClaudeRunning(sessionId));
-    expect(fake.applyFlagSettings).not.toHaveBeenCalled();
+    expect(fake.applyFlagSettings).toHaveBeenCalledTimes(1);
+    expect(fake.applyFlagSettings).toHaveBeenCalledWith({ effortLevel: null });
+    expect(fake.flagSettingsAt).toEqual([0]);
     stopSession(sessionId);
   });
 

@@ -56,7 +56,7 @@ export function EffortCard({ settings }: { settings: GlobalSettings }) {
   return (
     <SettingsCard
       title="Effort"
-      description="How hard agents work on each turn: higher effort thinks longer and spends more. Applies to every session without its own effort setting, from its next turn. Models without a level run at the nearest one they have; non-Claude models get the closest reasoning effort their provider offers."
+      description="How hard agents work on each turn: higher effort thinks longer and spends more. Applies to every session without its own effort setting, from its next turn."
     >
       <div className="space-y-3">
         <EffortSelect
