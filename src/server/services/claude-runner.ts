@@ -47,7 +47,13 @@ import type { PermissionRequest } from '@/lib/permission-request';
 import { createLogger, toError } from '@/lib/logger';
 import { attachToolResultSanitizations } from '@/lib/message-sanitization';
 import { partialMessageId } from '@/lib/message-cache';
-import { isMcpToolBlocked, mcpToolDenyRules } from '@/lib/mcp-tool-filter';
+import { isMcpToolBlocked } from '@/lib/mcp-tool-filter';
+import {
+  FRESH_CLI_FLAG_SETTINGS,
+  flagSettingsToApply,
+  sessionFlagSettings,
+  type SessionFlagSettings,
+} from '@/lib/flag-settings';
 import { sseEvents } from './events';
 import { getSessionWorkingDir } from './worktree-manager';
 import {
@@ -409,6 +415,7 @@ async function establishSessionQuery(
       branch: true,
       sessionToolsEnabled: true,
       claudeModel: true,
+      effortLevel: true,
       claudeSessionId: true,
     },
   });
@@ -478,8 +485,7 @@ async function establishSessionQuery(
     workingDir,
     boundSettings: settings,
     loadedMcpServers: settings.mcpServers,
-    // A fresh CLI holds none.
-    appliedDenyRules: [],
+    appliedFlagSettings: FRESH_CLI_FLAG_SETTINGS,
     builtinMcpServer,
     shell,
     claudeSessionId: null,
@@ -508,29 +514,30 @@ async function establishSessionQuery(
   void runSessionLoop(sessionId, state, established);
 
   // Before the first prompt can be pushed. Best-effort: the PreToolUse hook still
-  // refuses the hidden tools, they just stay in the agent's context until the
-  // next live apply retries.
-  await syncMcpToolDenyRules(established, settings.mcpServers).catch((err) => {
-    log.warn('Failed to hide filtered MCP tools', { sessionId, error: toError(err).message });
+  // refuses the hidden tools, and the next live apply retries.
+  await syncFlagSettings(established, settings).catch((err) => {
+    log.warn('Failed to apply flag settings', { sessionId, error: toError(err).message });
   });
 
   return state;
 }
 
 /**
- * Hide filtered servers' known, non-allowed tools from the agent with deny rules.
- * Flag settings rather than the `disallowedTools` option because a later call
- * replaces the rules, so a live filter change can un-hide a tool too.
+ * Bring the CLI's flag-settings layer in line with the settings: deny rules that
+ * hide filtered servers' non-allowed tools, and the effort level. Flag settings
+ * rather than the `disallowedTools`/`effort` options because a later call
+ * replaces them, so a live change can undo one too.
  */
-async function syncMcpToolDenyRules(
-  live: LiveQuery,
-  servers: MergedSessionSettings['mcpServers']
-): Promise<void> {
-  const rules = mcpToolDenyRules(servers);
-  if (live.appliedDenyRules?.join('\n') === rules.join('\n')) return;
-  live.appliedDenyRules = null;
-  await live.query.applyFlagSettings({ permissions: { deny: rules } });
-  live.appliedDenyRules = rules;
+async function syncFlagSettings(live: LiveQuery, settings: MergedSessionSettings): Promise<void> {
+  const desired = sessionFlagSettings(settings);
+  const changes = flagSettingsToApply(live.appliedFlagSettings, desired);
+  if (!changes) return;
+  // Unknown until the CLI accepts them.
+  const known = { ...live.appliedFlagSettings };
+  for (const key of Object.keys(changes) as (keyof SessionFlagSettings)[]) delete known[key];
+  live.appliedFlagSettings = known;
+  await live.query.applyFlagSettings(changes);
+  live.appliedFlagSettings = { ...live.appliedFlagSettings, ...changes };
 }
 
 /**
@@ -583,7 +590,7 @@ function restartSessionQuery(sessionId: string, state: SessionState): Promise<Se
 
 /**
  * Apply the settings the SDK supports changing live (permission mode, model, MCP
- * servers) to a running query, so edits take effect on the next turn without a
+ * servers, effort) to a running query, so edits take effect on the next turn without a
  * Stop→Start.
  * Everything else is bound at construction (doc/settings.md), except a model
  * change to or from a proxied model and a change of built-in tools (whose
@@ -604,7 +611,12 @@ async function applyLiveSettingsNow(sessionId: string, state: SessionState): Pro
     // Re-read the per-session overrides too, so changing them applies live.
     const session = await prisma.session.findUniqueOrThrow({
       where: { id: sessionId },
-      select: { repoFullName: true, claudeModel: true, sessionToolsEnabled: true },
+      select: {
+        repoFullName: true,
+        claudeModel: true,
+        effortLevel: true,
+        sessionToolsEnabled: true,
+      },
     });
     settings = await loadMergedSessionSettings(sessionId, session);
   } catch (err) {
@@ -663,7 +675,7 @@ async function applyLiveSettingsNow(sessionId: string, state: SessionState): Pro
       );
       log.info('Applied live MCP server change', { sessionId });
     }
-    await syncMcpToolDenyRules(live, settings.mcpServers);
+    await syncFlagSettings(live, settings);
     live.boundSettings = settings;
   } catch (err) {
     log.warn('applyLiveSettings: failed to apply', { sessionId, error: toError(err).message });

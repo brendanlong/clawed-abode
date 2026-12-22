@@ -24,6 +24,7 @@ import { pinnedKeysetPage, pinnedKeysetPageInputSchema } from '@/lib/keyset-page
 import { sessionStatusSchema } from '@/lib/session-display-status';
 import { thresholdSchema } from '@/lib/rate-limit';
 import { repoFullNameSchema } from '@/lib/repo-full-name';
+import { effortLevelSchema, nullableEffortLevelSchema } from '@/lib/effort';
 import { refreshStalePullRequests } from '../services/session-branch-pr';
 import { clearAttention } from '../services/session-attention';
 import { modelSchema, nullableModelSchema } from '../services/settings-helpers';
@@ -59,6 +60,7 @@ export const sessionsRouter = router({
         // Staged uploads (see /api/upload) sent along with the initial prompt.
         initialAttachments: storedNamesSchema.optional(),
         claudeModel: modelSchema.optional(),
+        effortLevel: effortLevelSchema.optional(),
         sessionToolsEnabled: z.boolean().optional(),
       })
     )
@@ -190,6 +192,13 @@ export const sessionsRouter = router({
     .input(z.object({ claudeModel: nullableModelSchema }))
     .mutation(async ({ input }) => {
       await configureSession(input.sessionId, { claudeModel: input.claudeModel });
+    }),
+
+  /** Applies to the next turn, like setModel; null inherits the global effort. */
+  setEffort: sessionProcedure
+    .input(z.object({ effortLevel: nullableEffortLevelSchema }))
+    .mutation(async ({ input }) => {
+      await configureSession(input.sessionId, { effortLevel: input.effortLevel });
     }),
 
   /** Takes effect by restarting the session's query once it's idle (see applyLiveSettings). */

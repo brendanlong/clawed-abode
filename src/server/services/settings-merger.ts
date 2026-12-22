@@ -18,6 +18,7 @@ import { applyMcpOAuthHeaders } from './mcp-oauth';
 import { getSessionPublicDir } from './public-dir';
 import { resolveBuiltinTools, type BuiltinToolsLevel } from '@/lib/builtin-tools';
 import type { AppPermissionMode } from '@/lib/permission-mode';
+import { nullableEffortLevelSchema, type AppEffortLevel } from '@/lib/effort';
 import type { Session } from '@/generated/prisma/client';
 
 /** Per-repo settings with secrets decrypted, ready to merge. */
@@ -34,6 +35,7 @@ export interface ResolvedGlobalSettings {
   systemPromptOverrideEnabled: boolean;
   systemPromptAppend: string | null;
   claudeModel: string | null;
+  effortLevel: AppEffortLevel | null;
   advisorModel: string | null;
   claudeApiKey: string | null;
   settingSources: SettingSourceFlags;
@@ -70,6 +72,7 @@ export async function loadResolvedGlobalSettings(): Promise<ResolvedGlobalSettin
     systemPromptOverrideEnabled: settings.systemPromptOverrideEnabled,
     systemPromptAppend: settings.systemPromptAppend,
     claudeModel: settings.claudeModel,
+    effortLevel: settings.effortLevel,
     advisorModel: settings.advisorModel,
     claudeApiKey: settings.claudeApiKey ? decrypt(settings.claudeApiKey) : null,
     settingSources: settingSourceFlagsFromRow(settings),
@@ -98,6 +101,8 @@ export interface MergedSessionSettings {
   envVars: ResolvedEnvVar[];
   mcpServers: ResolvedMcpServer[];
   claudeModel: string | undefined;
+  /** Null leaves the model at its own default effort. */
+  effortLevel: AppEffortLevel | null;
   /** Effective advisor model, or null when the advisor tool is disabled. */
   advisorModel: string | null;
   claudeApiKey: string | undefined;
@@ -109,7 +114,7 @@ export interface MergedSessionSettings {
 }
 
 /** The per-session settings, which take precedence over the repo and global ones. */
-export type SessionOverrides = Pick<Session, 'claudeModel' | 'sessionToolsEnabled'>;
+export type SessionOverrides = Pick<Session, 'claudeModel' | 'effortLevel' | 'sessionToolsEnabled'>;
 
 /** What of the session row the merge reads: its repo (for the repo settings) and its overrides. */
 export type SessionSettingsSource = SessionOverrides & Pick<Session, 'repoFullName'>;
@@ -156,6 +161,7 @@ export async function loadMergedSessionSettings(
       repoSettings?.claudeModel ??
       globalSettings.claudeModel ??
       env.CLAUDE_MODEL,
+    effortLevel: nullableEffortLevelSchema.parse(session.effortLevel) ?? globalSettings.effortLevel,
     // No default advisor: the tool is opt-in, and a blank setting disables it.
     advisorModel: globalSettings.advisorModel?.trim() || null,
     claudeApiKey: globalSettings.claudeApiKey ?? undefined,

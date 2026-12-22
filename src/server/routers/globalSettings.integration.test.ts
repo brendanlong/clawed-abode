@@ -6,6 +6,9 @@ vi.mock('@/lib/logger', async () => (await import('@/test/mock-logger')).mockLog
 // These will be set in beforeAll after the test DB is set up
 let globalSettingsRouter: Awaited<typeof import('./globalSettings')>['globalSettingsRouter'];
 let router: Awaited<typeof import('../trpc')>['router'];
+let loadMergedSessionSettings: Awaited<
+  typeof import('../services/settings-merger')
+>['loadMergedSessionSettings'];
 
 const createCaller = () => {
   const testRouter = router({
@@ -24,6 +27,7 @@ describe('globalSettings router', () => {
     const trpcModule = await import('../trpc');
     globalSettingsRouter = globalSettingsModule.globalSettingsRouter;
     router = trpcModule.router;
+    ({ loadMergedSessionSettings } = await import('../services/settings-merger'));
   });
 
   afterAll(async () => {
@@ -44,6 +48,7 @@ describe('globalSettings router', () => {
         systemPromptOverrideEnabled: false,
         systemPromptAppend: null,
         claudeModel: null,
+        effortLevel: null,
         advisorModel: null,
         hasClaudeApiKey: false,
         ttsSpeed: null,
@@ -87,6 +92,31 @@ describe('globalSettings router', () => {
       await expect(
         caller.globalSettings.update({ permissionMode: 'default' as 'auto' })
       ).rejects.toThrow();
+    });
+  });
+
+  describe('effortLevel', () => {
+    it('persists a level, reverts to the model default with null, and rejects unknown levels', async () => {
+      const caller = createCaller();
+      await caller.globalSettings.update({ effortLevel: 'xhigh' });
+      expect((await caller.globalSettings.get()).effortLevel).toBe('xhigh');
+      await caller.globalSettings.update({ effortLevel: null });
+      expect((await caller.globalSettings.get()).effortLevel).toBeNull();
+      await expect(
+        caller.globalSettings.update({ effortLevel: 'extreme' as 'max' })
+      ).rejects.toThrow();
+    });
+
+    it('applies to sessions unless the session sets its own', async () => {
+      const caller = createCaller();
+      await caller.globalSettings.update({ effortLevel: 'low' });
+      const session = { repoFullName: null, claudeModel: null, sessionToolsEnabled: false };
+
+      const inherits = await loadMergedSessionSettings('s1', { ...session, effortLevel: null });
+      const overrides = await loadMergedSessionSettings('s2', { ...session, effortLevel: 'max' });
+
+      expect(inherits.effortLevel).toBe('low');
+      expect(overrides.effortLevel).toBe('max');
     });
   });
 

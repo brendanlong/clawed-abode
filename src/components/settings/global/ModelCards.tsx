@@ -5,6 +5,7 @@ import type { AppRouter } from '@/server/routers';
 import { useUpdateGlobalSettings } from '../shared/useUpdateGlobalSettings';
 import { SettingsCard } from '../shared/SettingsCard';
 import { ModelOverrideField } from '../shared/ModelOverrideField';
+import { EffortSelect } from '../shared/EffortSelect';
 
 type GlobalSettings = inferRouterOutputs<AppRouter>['globalSettings']['get'];
 
@@ -45,6 +46,27 @@ export function AdvisorModelCard({ settings }: { settings: GlobalSettings }) {
         onSave={(advisorModel, onSuccess) => mutation.mutate({ advisorModel }, { onSuccess })}
         mutation={mutation}
       />
+    </SettingsCard>
+  );
+}
+
+export function EffortCard({ settings }: { settings: GlobalSettings }) {
+  const mutation = useUpdateGlobalSettings();
+
+  return (
+    <SettingsCard
+      title="Effort"
+      description="How hard agents work on each turn: higher effort thinks longer and spends more. Applies to every session without its own effort setting, from its next turn."
+    >
+      <div className="space-y-3">
+        <EffortSelect
+          value={settings.effortLevel}
+          inheritLabel="Model default"
+          onChange={(effortLevel) => mutation.mutate({ effortLevel })}
+          disabled={mutation.isPending}
+        />
+        {mutation.error && <p className="text-sm text-destructive">{mutation.error.message}</p>}
+      </div>
     </SettingsCard>
   );
 }

@@ -64,6 +64,7 @@ describe('formReducer', () => {
         promptManuallyEdited: true,
         attachments: [attachment],
         claudeModel: 'sonnet',
+        effortLevel: 'max',
         sessionToolsEnabled: true,
       };
 
@@ -79,6 +80,7 @@ describe('formReducer', () => {
         promptManuallyEdited: false,
         attachments: [attachment],
         claudeModel: null,
+        effortLevel: null,
         sessionToolsEnabled: false,
       });
     });
@@ -96,6 +98,7 @@ describe('formReducer', () => {
         promptManuallyEdited: true,
         attachments: [],
         claudeModel: null,
+        effortLevel: null,
         sessionToolsEnabled: false,
       };
 

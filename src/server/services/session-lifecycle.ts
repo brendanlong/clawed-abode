@@ -4,6 +4,7 @@ import { TRPCError } from '@trpc/server';
 import { prisma } from '@/lib/prisma';
 import { createLogger, toError } from '@/lib/logger';
 import { ALLOWED_FROM, type SessionTransition } from '@/lib/session-transitions';
+import type { AppEffortLevel } from '@/lib/effort';
 import type { Prisma, Session } from '@/generated/prisma/client';
 import { sseEvents } from './events';
 import { cloneRepo, createEmptyWorkspace, removeWorkspace } from './worktree-manager';
@@ -73,6 +74,7 @@ interface CreateSessionInput {
   initialPrompt?: string;
   initialAttachments?: string[];
   claudeModel?: string;
+  effortLevel?: AppEffortLevel;
   sessionToolsEnabled?: boolean;
 }
 
@@ -94,6 +96,7 @@ export async function createSession(input: CreateSessionInput): Promise<Session>
       status: 'creating',
       statusMessage: repo ? 'Cloning repository...' : 'Creating workspace...',
       claudeModel: input.claudeModel?.trim() || null,
+      effortLevel: input.effortLevel ?? null,
       sessionToolsEnabled: input.sessionToolsEnabled ?? false,
     },
   });

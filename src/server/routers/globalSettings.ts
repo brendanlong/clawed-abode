@@ -17,6 +17,7 @@ import { settingSourceFlagsFromRow, settingSourceFlagsSchema } from '@/lib/setti
 import { mcpOAuthRedirectUri } from '@/lib/mcp-oauth-urls';
 import { kokoroVoiceSchema } from '@/lib/kokoro-voices';
 import { permissionModeSchema } from '@/lib/permission-mode';
+import { nullableEffortLevelSchema } from '@/lib/effort';
 import { refreshAllSessionSettings } from '../services/claude-runner';
 
 const log = createLogger('globalSettings');
@@ -29,6 +30,8 @@ const globalSettingsUpdateSchema = z
     systemPromptAppend: nullableTextSchema(50000),
     /** Claude model override; null reverts to CLAUDE_MODEL. */
     claudeModel: nullableModelSchema,
+    /** Effort for every session without its own; null uses the model's default. */
+    effortLevel: nullableEffortLevelSchema,
     /** Model for the server-side advisor tool; null disables it (the default). */
     advisorModel: nullableTextSchema(200),
     /** TTS playback speed; null resets to the default (1.0). */
@@ -59,6 +62,7 @@ export const globalSettingsRouter = router({
       systemPromptOverrideEnabled: settings.systemPromptOverrideEnabled,
       systemPromptAppend: settings.systemPromptAppend,
       claudeModel: settings.claudeModel,
+      effortLevel: settings.effortLevel,
       advisorModel: settings.advisorModel,
       hasClaudeApiKey: settings.claudeApiKey !== null,
       ttsSpeed: settings.ttsSpeed,

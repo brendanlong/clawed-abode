@@ -4,7 +4,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { CenteredSpinner } from '@/components/ui/spinner';
 import { trpc } from '@/lib/trpc';
 import { DEFAULT_SYSTEM_PROMPT } from '@/lib/system-prompt';
-import { AdvisorModelCard, ClaudeModelCard } from './global/ModelCards';
+import { AdvisorModelCard, ClaudeModelCard, EffortCard } from './global/ModelCards';
 import { ApiKeyCard } from './global/ApiKeyCard';
 import {
   DefaultPromptCard,
@@ -35,6 +35,7 @@ export function GeneralTab() {
   return (
     <div className="space-y-6">
       <ClaudeModelCard settings={settings} />
+      <EffortCard settings={settings} />
       <AdvisorModelCard settings={settings} />
       <ApiKeyCard hasDbKey={settings.hasClaudeApiKey} hasEnvKey={settings.hasEnvApiKey} />
       <SystemPromptOverrideCard

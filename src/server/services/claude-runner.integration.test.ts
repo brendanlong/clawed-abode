@@ -59,6 +59,7 @@ const baseSettings = {
   envVars: [],
   mcpServers: [],
   claudeModel: undefined as string | undefined,
+  effortLevel: null as AppEffortLevel | null,
   advisorModel: null as string | null,
   claudeApiKey: undefined,
   settingSources: ['project'] as ('user' | 'project' | 'local')[],
@@ -130,6 +131,7 @@ import { sessionScopeUnitName } from '@/lib/session-scope';
 import { partialMessageId } from '@/lib/message-cache';
 import { parseShellCommandPrompt, type ShellCommandResult } from '@/lib/shell-command';
 import type { PartialAssistantMessage } from './stream-accumulator';
+import type { AppEffortLevel } from '@/lib/effort';
 
 // Imported dynamically in beforeAll (after setupTestDb sets DATABASE_URL), since
 // claude-runner pulls in @/lib/prisma at module load.
@@ -1379,9 +1381,9 @@ describe('claude-runner persistent streaming loop', () => {
         todo({ allowed: ['list'], hidden: ['delete'] })
       );
 
-      expect(fake.applyFlagSettings).toHaveBeenCalledWith({
-        permissions: { deny: ['mcp__todo__delete'] },
-      });
+      expect(fake.applyFlagSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ permissions: { deny: ['mcp__todo__delete'] } })
+      );
       expect(fake.flagSettingsAt).toEqual([0]);
       expect(await preToolUse('mcp__todo__list')).toEqual({});
       expect(await preToolUse('mcp__todo__delete')).toMatchObject(denied);
@@ -1417,9 +1419,9 @@ describe('claude-runner persistent streaming loop', () => {
       await sendUserMessage(sessionId, 'again');
 
       expect(fake.applyFlagSettings).toHaveBeenCalledTimes(2);
-      expect(fake.applyFlagSettings).toHaveBeenLastCalledWith({
-        permissions: { deny: ['mcp__todo__delete'] },
-      });
+      expect(fake.applyFlagSettings).toHaveBeenLastCalledWith(
+        expect.objectContaining({ permissions: { deny: ['mcp__todo__delete'] } })
+      );
       stopSession(sessionId);
     });
 
@@ -1466,7 +1468,9 @@ describe('claude-runner persistent streaming loop', () => {
     it('enforces a tightened filter even when the live apply fails', async () => {
       const fake = makeFakeQuery();
       const { sessionId, preToolUse } = await startFiltered(fake, todo(undefined));
-      expect(fake.applyFlagSettings).not.toHaveBeenCalled();
+      expect(fake.applyFlagSettings).not.toHaveBeenCalledWith(
+        expect.objectContaining({ permissions: expect.anything() })
+      );
 
       fake.setMcpServers.mockRejectedValueOnce(new Error('reconnect failed'));
       mockLoadSettings.mockResolvedValue({
@@ -2155,6 +2159,52 @@ describe('claude-runner persistent streaming loop', () => {
 
     fake.emit(result());
     await waitFor(() => !isClaudeRunning(sessionId));
+    stopSession(sessionId);
+  });
+
+  it('sets the effort before the first prompt and applies changes live on the next send', async () => {
+    const fake = makeFakeQuery();
+    _setQueryFactory(fake.factory);
+    mockLoadSettings.mockResolvedValue({ ...baseSettings, effortLevel: 'high' });
+    const sessionId = await createRunningSession();
+
+    await sendUserMessage(sessionId, 'first');
+    await fake.deliver();
+    expect(fake.applyFlagSettings).toHaveBeenCalledWith({ effortLevel: 'high' });
+    expect(fake.flagSettingsAt).toEqual([0]);
+    fake.emit(result());
+    await waitFor(() => !isClaudeRunning(sessionId));
+
+    // Back to the model's default: null clears the CLI's level rather than leaving it.
+    mockLoadSettings.mockResolvedValue({ ...baseSettings, effortLevel: null });
+    await sendUserMessage(sessionId, 'second');
+    await fake.deliver();
+    expect(fake.applyFlagSettings).toHaveBeenLastCalledWith({ effortLevel: null });
+    expect(fake.applyFlagSettings).toHaveBeenCalledTimes(2);
+    fake.emit(result());
+    await waitFor(() => !isClaudeRunning(sessionId));
+
+    // Unchanged settings send nothing.
+    await sendUserMessage(sessionId, 'third');
+    await fake.deliver();
+    expect(fake.applyFlagSettings).toHaveBeenCalledTimes(2);
+    fake.emit(result());
+    await waitFor(() => !isClaudeRunning(sessionId));
+    stopSession(sessionId);
+  });
+
+  it('resets a fresh CLI to the model default effort when none is configured', async () => {
+    const fake = makeFakeQuery();
+    _setQueryFactory(fake.factory);
+    const sessionId = await createRunningSession();
+
+    await sendUserMessage(sessionId, 'first');
+    await fake.deliver();
+    fake.emit(result());
+    await waitFor(() => !isClaudeRunning(sessionId));
+    expect(fake.applyFlagSettings).toHaveBeenCalledTimes(1);
+    expect(fake.applyFlagSettings).toHaveBeenCalledWith({ effortLevel: null });
+    expect(fake.flagSettingsAt).toEqual([0]);
     stopSession(sessionId);
   });
 
