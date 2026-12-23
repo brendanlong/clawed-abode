@@ -33,8 +33,8 @@ overrides:
   # GHSA-jpvv-r467-5p4w, GHSA-qv5m-9pm6-hqp3: until @modelcontextprotocol/sdk wants @hono/node-server >=2.1.6
   '@modelcontextprotocol/sdk>@hono/node-server': ^2.1.6
   # GHSA-46wx-v44x-9hh2, GHSA-4h7h-rv7c-7m2v, GHSA-4m76-xfj5-7975, GHSA-h7mg-cq63-vhpq,
-  # GHSA-3gg2-335m-rxc6: until @modelcontextprotocol/sdk wants hono >=4.13.16
-  '@modelcontextprotocol/sdk>hono': ^4.13.16
+  # GHSA-3gg2-335m-rxc6, GHSA-fchq-xxfc-3c5m: until @modelcontextprotocol/sdk wants hono >=4.13.26
+  '@modelcontextprotocol/sdk>hono': ^4.13.26
   # GHSA-rfgr-cjwv-66j6: @babel/core and @babel/helper-compilation-targets
   # allow ^6.3.1, but `pnpm update` leaves them on 6.3.1. Drop once they
   # resolve semver >=6.3.2 without this.
