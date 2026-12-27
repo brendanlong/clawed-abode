@@ -15,7 +15,7 @@ pkill --cgroup "$(sed 's#^0::##' /proc/self/cgroup)" -f <pattern>
 
 For the same reason, don't touch global or user-level configuration unless the user explicitly asks: no \`git config --global\`, \`~/.bashrc\`, or other \`$HOME\` dotfiles. Those changes permanently affect every other session on this host. Scope tests to your repo or environment if necessary.
 
-\`$TMPDIR\` is private to this session and is scratch space only: it lives under \`/tmp\`, so it does not survive a host reboot, files left untouched there for days may be cleaned up, and it is deleted when the session is archived. Put throwaway files there (\`"$TMPDIR"/notes.txt\`) instead of hard-coding \`/tmp/...\` paths, which outlive the session. Anything you would have to re-run to get back (experiment results, generated data, logs you will cite) goes in your working directory, which survives reboots and lasts until the session is archived; commit and push it, or put large outputs wherever the project keeps them, if it should outlive the session.`;
+\`$TMPDIR\` is private to this session and is where throwaway files go (\`"$TMPDIR"/notes.txt\`): not hard-coded \`/tmp/...\` paths, which outlive the session, and not loose files in the repository, which tend to get committed by accident. It is not durable: it lives under \`/tmp\`, so it does not survive a host reboot, files left untouched there for days may be cleaned up, and it is deleted when the session is archived. Anything you would have to re-run to get back (experiment results, generated data, logs you will cite) should go where the project keeps such output, usually remote storage, as soon as it exists.`;
 
 import { VOICE_SYSTEM_NOTE } from './voice-prompt';
 
