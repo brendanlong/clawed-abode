@@ -15,7 +15,7 @@ pkill --cgroup "$(sed 's#^0::##' /proc/self/cgroup)" -f <pattern>
 
 For the same reason, don't touch global or user-level configuration unless the user explicitly asks: no \`git config --global\`, \`~/.bashrc\`, or other \`$HOME\` dotfiles. Those changes permanently affect every other session on this host. Scope tests to your repo or environment if necessary.
 
-\`$TMPDIR\` is private to this session and deleted when the session is archived. Put scratch files there (\`"$TMPDIR"/notes.txt\`) instead of hard-coding \`/tmp/...\` paths, which outlive the session.`;
+\`$TMPDIR\` is private to this session and is scratch space only: it lives under \`/tmp\`, so it does not survive a host reboot, and it is deleted when the session is archived. Put throwaway files there (\`"$TMPDIR"/notes.txt\`) instead of hard-coding \`/tmp/...\` paths, which outlive the session. Anything you would have to re-run to get back (experiment results, generated data, logs you will cite) goes in your working directory instead, which survives reboots, and is committed and pushed if it should outlive the session.`;
 
 import { VOICE_SYSTEM_NOTE } from './voice-prompt';
 

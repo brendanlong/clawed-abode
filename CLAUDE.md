@@ -2,15 +2,12 @@
 
 - Always use types and avoid the 'any' type
 - Always validate inputs using libraries like Zod
-- Always factor out shared logic
-- Don't maintain backwards compatibility, always delete code we're not using
 - Read the design doc and keep it up-to-date @doc/DESIGN.md
 - Avoid N+1 queries, and check-then-set patterns; prefer to do joins or inserts with on conflict
 - Design as much code as possible to be unit-testable with pure functions
 - Prefer to use real versions of necessary systems for integration tests (i.e. actually run git in a tmp dir, actually run SQLite on a throwaway database file)
 - Co-locate test files with source (e.g., `auth.ts` → `auth.test.ts`, or `git.ts` → `git.integration.test.ts` for integration tests). Component/DOM tests use `*.test.tsx` and run under a separate vitest project (jsdom)
 - Run `pnpm test:run` to verify tests pass before committing — it runs all suites (unit `*.test.ts`, component `*.test.tsx`, and integration `*.integration.test.ts`), matching what CI checks. Run an individual suite with `pnpm test:unit` / `pnpm test:component` / `pnpm test:integration`
-- Work in commit-sized chunks and commit each when complete
 - Always use cursor-based pagination and never offset
 - Use pnpm instead of npm
 - Always use shadcn/ui components
@@ -18,7 +15,7 @@
 - Always write tests for the intended behavior of functions, not the actual behavior. If the actual behavior is wrong and the issue is pre-existing, write the test correctly, mark it skipped, and file a GitHub issue on brendanlong/clawed-abode
 - Always import at the top of files, not in the middle of functions
 - Run `pnpm knip` before committing (CI runs it too) and delete what it finds. For a false positive (e.g. something used dynamically), add the narrowest override to [`knip.json`](knip.json); if a whole rule is mostly noise, disable it there.
-- Never use barrel files (index.ts that re-export from other modules). Import directly from the source file instead.
+- Never use barrel files (index.ts that re-export from other modules); import directly from the source file. Barrels made unused code hard to find.
 - Next.js 16 has breaking changes your training data may not cover; check the version-matched docs in `node_modules/next/dist/docs/` before using a Next API you're unsure of.
 
 # Documentation rules
